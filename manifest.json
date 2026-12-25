@@ -1,7 +1,7 @@
 {
   "id": "ideas",
   "name": "Ideas",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "api": "1.0.0",
   "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
   "categories": ["writing", "planning"],
@@ -11,7 +11,7 @@
     "name": "Mario Hidalgo",
     "url": "https://github.com/rgment-dev"
   },
-  "repository": "https://github.com/rgment-dev/Tisty",
+  "repository": "https://github.com/rgment-dev/tisty-plugin-ideas",
   "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
