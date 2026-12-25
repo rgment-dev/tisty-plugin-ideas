@@ -17,8 +17,8 @@
     "docs.write kind:diary": "Porter une idée à la page du journal choisie.",
     "docs.locked": "Montrer les idées sur le mur, en lecture seule, quand leur document est verrouillé ou archivé.",
     "tasks.write": "Transformer une idée en tâche.",
-    "tasks.read": "Nommer et ouvrir la tâche où une idée est passée. Seule celle-ci est lue, jamais la liste.",
-    "ui.open": "Ouvrir la tâche ou le document où une idée est passée.",
+    "tasks.read": "Nommer et ouvrir la tâche vers laquelle une idée marquée renvoie. Seule celle-ci est lue, jamais la liste.",
+    "ui.open": "Ouvrir la tâche ou le document où une idée est passée, ou vers lesquels une idée marquée renvoie.",
     "ui.capture": "Ajouter le mode Idée à la saisie rapide."
   }
 }

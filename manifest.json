@@ -51,12 +51,12 @@
     {
       "id": "tasks.read",
       "required": false,
-      "why": "Name and open the task an idea went to. It reads that one, never your list."
+      "why": "Name and open the task a marked idea points to. It reads that one, never your list."
     },
     {
       "id": "ui.open",
       "required": true,
-      "why": "Open the task or the document an idea went to."
+      "why": "Open the task or the document an idea went to, or that a marked one points to."
     },
     {
       "id": "ui.capture",
