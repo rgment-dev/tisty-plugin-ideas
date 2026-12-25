@@ -24,7 +24,7 @@ test("a person jots an idea, orders the wall with the keyboard and clears one", 
     "it is kept last",
   );
 
-  await boxes.nth(0).press("Alt+ArrowDown");
+  await boxes.nth(0).press(process.platform === "darwin" ? "Control+Alt+ArrowDown" : "Alt+ArrowDown");
   await eventually(
     () => texts(ideas.sheet.text).join() === "Pan,Leche,Café,Huevos",
     "it went down",

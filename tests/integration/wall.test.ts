@@ -23,7 +23,8 @@ import {
 } from "../ideas.ts";
 
 const words = wordsIn("en");
-const MOVE_DOWN = "Alt+ArrowDown";
+const MOVE = process.platform === "darwin" ? "Control+Alt" : "Alt";
+const MOVE_DOWN = `${MOVE}+ArrowDown`;
 
 for (const [which, at, shown] of [
   ["newest", 0, ["New words", "Twin"]],
@@ -227,7 +228,7 @@ test("draws a note's icons once it is reached, by the pointer or by the keyboard
 test("moves one with the keyboard, and not past the end", async (t) => {
   const ideas = kept(TWO);
   const { mine, frame, boxes } = await opened(t, ideas);
-  await boxes.nth(0).press("Alt+ArrowUp");
+  await boxes.nth(0).press(`${MOVE}+ArrowUp`);
   await nap(PAUSE_MS + 200);
   await reads(frame, ["Milk", "Bread"]);
   assert.equal(asked(mine, "docs.update").length, 0);

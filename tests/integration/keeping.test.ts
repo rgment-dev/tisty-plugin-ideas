@@ -188,7 +188,7 @@ test("Ctrl+S writes at once what is changed, and says so for a moment", async (t
   await boxes.nth(1).waitFor();
   const clock = await stopped(frame);
   await typed(boxes.nth(1), "b");
-  await boxes.nth(1).press("Control+s");
+  await boxes.nth(1).press("ControlOrMeta+s");
   await eventually(() => asked(mine, "docs.update").length === 1, "it is written with no pause");
   const status = frame.getByRole("status");
   await status.getByText(words.kept, { exact: true }).waitFor();
