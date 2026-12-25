@@ -25,7 +25,7 @@
     {
       "id": "docs.read",
       "required": true,
-      "why": "Open your ideas, and name the documents you can file one in."
+      "why": "Open your ideas, and name the documents you can file one in, or that a marked one points to."
     },
     {
       "id": "docs.write",
