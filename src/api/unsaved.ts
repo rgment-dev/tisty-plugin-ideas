@@ -4,6 +4,8 @@ import type { Change, Note } from "../core/board.ts";
 import { holdWords, type Moved, moveIdea, readSheet, type To, writeSheet } from "./ideas.ts";
 
 export const PAUSE_MS = 700;
+// Typing with no pause is written all the same, as Tisty keeps a document.
+const MOST_MS = 2_000;
 const TRIES = 3;
 
 export interface Sheet {
@@ -33,6 +35,7 @@ export function keeper(id: string, shown: (sheet: Sheet) => void, ended: Ended):
   let waiting: Change[] = [];
   let tried = { text: "", changes: 0 };
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let capped: ReturnType<typeof setTimeout> | undefined;
   let working: Promise<unknown> = Promise.resolve();
 
   const show = () => {
@@ -90,6 +93,8 @@ export function keeper(id: string, shown: (sheet: Sheet) => void, ended: Ended):
   };
   const flush = () => {
     clearTimeout(timer);
+    clearTimeout(capped);
+    capped = undefined;
     return inTurn("write", write);
   };
   const look = () => inTurn("read", read);
@@ -102,6 +107,7 @@ export function keeper(id: string, shown: (sheet: Sheet) => void, ended: Ended):
       show();
       clearTimeout(timer);
       timer = setTimeout(() => void flush(), PAUSE_MS);
+      capped ??= setTimeout(() => void flush(), MOST_MS);
     },
     flush,
     look,

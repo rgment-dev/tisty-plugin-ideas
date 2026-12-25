@@ -196,3 +196,68 @@ test("Ctrl+S writes at once what is changed, and says so for a moment", async (t
   await clock.runFor(1_500);
   await status.waitFor({ state: "detached" });
 });
+
+test("typing with no pause is written within two seconds, and the cursor stays where it was", async (t) => {
+  const ideas = kept(TWO);
+  const { mine, frame, boxes } = await opened(t, ideas);
+  const box = boxes.nth(1);
+  await box.waitFor();
+  await box.press("Home");
+  await box.press("ArrowRight");
+  const clock = await stopped(frame);
+
+  for (const [at, letter] of [..."ycol"].entries()) {
+    await box.press(letter);
+    await eventually(() => held(mine).length === at + 1, "it is held");
+    await clock.runFor(500);
+  }
+  const typedSo = TWO.replace("Bread", "Bycolread");
+  await eventually(() => ideas.sheet.text === typedSo, "it is written without a pause");
+  assert.equal(asked(mine, "docs.update").length, 1);
+  assert.equal(await box.inputValue(), "Bycolread");
+  assert.equal(await box.evaluate((one: HTMLTextAreaElement) => one.selectionStart), 5);
+});
+
+test("a letter still being composed is not cut by the writing", async (t) => {
+  const ideas = kept(TWO);
+  const { frame, boxes } = await opened(t, ideas);
+  const box = boxes.nth(1);
+  await box.waitFor();
+  await box.press("End");
+  const clock = await stopped(frame);
+  const page = frame.page();
+  const input = await page.context().newCDPSession(page);
+
+  await input.send("Input.imeSetComposition", { text: "´", selectionStart: 1, selectionEnd: 1 });
+  await clock.runFor(2_000);
+  await eventually(() => ideas.sheet.text === TWO.replace("Bread", "Bread´"), "it is written while composing");
+  await input.send("Input.insertText", { text: "é" });
+  assert.equal(await box.inputValue(), "Breadé");
+});
+
+test("what is typed while a write is on its way waits its turn", async (t) => {
+  const ideas = kept(TWO);
+  const waiting: (() => void)[] = [];
+  const { mine, frame, boxes } = await opened(t, ideas, {
+    answers: {
+      "docs.update": (asks) =>
+        new Promise((done) => waiting.push(() => done(ideas.answers["docs.update"](asks)))),
+    },
+  });
+  const box = boxes.nth(1);
+  await box.waitFor();
+  await box.press("End");
+  const clock = await stopped(frame);
+
+  await box.press("b");
+  await clock.runFor(2_000);
+  await eventually(() => waiting.length === 1, "the first is on its way");
+  await box.press("c");
+  await clock.runFor(2_000);
+  await nap();
+  assert.equal(asked(mine, "docs.update").length, 1);
+  waiting.shift()?.();
+  await eventually(() => waiting.length === 1, "the second goes after it");
+  waiting.shift()?.();
+  await eventually(() => ideas.sheet.text === TWO.replace("Bread", "Breadbc"), "both are written");
+});
