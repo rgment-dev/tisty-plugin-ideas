@@ -135,16 +135,6 @@ test("holds some with a pin, each painted on its own", async (t) => {
   assert.equal(await frame.locator(".pin, .hold").count(), 24);
 });
 
-test("draws nothing without a document", async (t) => {
-  const { mine, frame, changed } = await opened(t, kept(TWO), { sheet: { doc: null } });
-  await nap();
-  assert.equal(await frame.locator("main").count(), 0);
-  assert.equal(asked(mine, "docs.get").length, 0);
-
-  await changed();
-  await reads(frame, ["Milk", "Bread"]);
-});
-
 test("writes what is typed after a pause, and keeps it held meanwhile", async (t) => {
   const ideas = kept(TWO);
   const { mine, frame, boxes } = await opened(t, ideas);

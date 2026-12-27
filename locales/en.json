@@ -7,5 +7,6 @@
       "hint": "Jot down a loose idea",
       "to": "Ideas"
     }
-  }
+  },
+  "sheets": { "ideas": "Ideas" }
 }

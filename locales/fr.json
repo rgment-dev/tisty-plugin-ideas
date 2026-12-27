@@ -10,6 +10,7 @@
       "to": "Idées"
     }
   },
+  "sheets": { "ideas": "Idées" },
   "permissions": {
     "ui.sheets-others": "Montrer les idées comme des notes sur un mur.",
     "docs.read": "Ouvrir les idées et nommer les documents où en classer une, ou vers lesquels une idée marquée renvoie.",
