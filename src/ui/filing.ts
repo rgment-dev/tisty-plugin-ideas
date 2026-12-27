@@ -61,7 +61,7 @@ export function filing(idea: string, sheet: string, today: string, actions: Acti
   );
   let known: Docs | null = null;
   let words: Words | null = null;
-  let places: readonly Place[] = [];
+  let firstDoc: Place | undefined;
   const rows = each((one: Place) => one.id, row);
 
   const askDay = () => {
@@ -84,7 +84,8 @@ export function filing(idea: string, sheet: string, today: string, actions: Acti
       { id: "today", title: today, under: diary, press: actions.toToday },
       { id: "day", title: otherDay, under: diary, press: askDay },
     ];
-    places = [...days.filter(({ title }) => folded(title).includes(wanted)), ...found];
+    const places = [...days.filter(({ title }) => folded(title).includes(wanted)), ...found];
+    firstDoc = found[0];
     if (docs) say(none, words.noDoc);
     else say(none, docsFailed ? words.docsUnread : words.docsLoading);
     place(list, [...rows(places), found.length === 0 ? none : null]);
@@ -95,7 +96,7 @@ export function filing(idea: string, sheet: string, today: string, actions: Acti
     if (event.key !== "Enter" || isComposed(event) || !query.value.trim()) return;
     // The focus goes back to the button that opened this, which the same key would press again.
     event.preventDefault();
-    places[0]?.press();
+    firstDoc?.press();
   });
 
   return {

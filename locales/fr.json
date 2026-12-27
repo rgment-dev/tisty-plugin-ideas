@@ -20,6 +20,7 @@
     "tasks.write": "Transformer une idée en tâche.",
     "tasks.read": "Nommer et ouvrir la tâche vers laquelle une idée marquée renvoie. Seule celle-ci est lue, jamais la liste.",
     "ui.open": "Ouvrir la tâche ou le document où une idée est passée, ou vers lesquels une idée marquée renvoie.",
-    "ui.capture": "Ajouter le mode Idée à la saisie rapide."
+    "ui.capture": "Ajouter le mode Idée à la saisie rapide.",
+    "events.hear event:docs": "Tenir à jour, à côté d'Idées, combien attendent."
   }
 }
