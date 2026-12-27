@@ -6,10 +6,10 @@ import { everyDoc } from "./places.ts";
 
 const HIGHEST = 9_999;
 
-/** Keeps beside the row of Ideas how many wait, and tells Tisty only when the number changes. */
-export function rowCounted(): () => Promise<void> {
+/** Keeps beside the row of Ideas how many wait, and tells Tisty only when what it says changes. */
+export function rowCounted(labelOf: (count: number) => string | null): () => Promise<void> {
   let sheet: string | null = null;
-  let said: number | null = null;
+  let said: { count: number; countLabel: string | null } | null = null;
 
   const known = async (): Promise<DocRead | null> => {
     if (sheet === null) return null;
@@ -32,8 +32,9 @@ export function rowCounted(): () => Promise<void> {
   return async () => {
     const read = (await known()) ?? (await looked());
     const count = Math.min(read ? notesOf(read.body.text).length : 0, HIGHEST);
-    if (count === said) return;
-    await call("ui.setItems", { items: [{ kind: "row", id: "ideas", count }] });
-    said = count;
+    const countLabel = labelOf(count);
+    if (count === said?.count && countLabel === said.countLabel) return;
+    await call("ui.setItems", { items: [{ kind: "row", id: "ideas", count, countLabel }] });
+    said = { count, countLabel };
   };
 }

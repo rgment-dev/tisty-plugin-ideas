@@ -2,6 +2,8 @@ import type { Words } from "./en.ts";
 
 export const es: Words = {
   ideas: "Ideas",
+  oneWaits: "1 idea espera que la ordenes",
+  manyWait: "{{n}} ideas esperan que las ordenes",
   add: "Nueva idea",
   none: "Todavía no hay ideas. Anota una desde cualquier parte: en la captura rápida, Tab cambia a idea.",
   loading: "Leyendo tus ideas…",
