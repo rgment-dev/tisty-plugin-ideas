@@ -2,6 +2,8 @@ import type { Words } from "./en.ts";
 
 export const fr: Words = {
   ideas: "Idées",
+  oneWaits: "1 idée en attente de tri",
+  manyWait: "{{n}} idées en attente de tri",
   add: "Nouvelle idée",
   none: "Pas encore d'idées. Note-en une de n'importe où : dans la saisie rapide, Tab bascule sur une idée.",
   loading: "Lecture de tes idées…",

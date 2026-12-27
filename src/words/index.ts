@@ -12,3 +12,8 @@ export function wordsIn(language: string): Words {
 
 export const filled = (words: string, said: string | number, gap = "n"): string =>
   words.replace(`{{${gap}}}`, () => String(said));
+
+export const waiting = (count: number, words: Words): string | null => {
+  if (count === 0) return null;
+  return count === 1 ? words.oneWaits : filled(words.manyWait, count);
+};

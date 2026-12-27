@@ -2,6 +2,8 @@ import type { Refusal } from "tisty-api";
 
 export const en = {
   ideas: "Ideas",
+  oneWaits: "1 idea waiting to be sorted out",
+  manyWait: "{{n}} ideas waiting to be sorted out",
   add: "New idea",
   none: "No ideas yet. Jot one from anywhere: the quick capture's Tab switches to an idea.",
   loading: "Reading your ideas…",
