@@ -20,6 +20,7 @@
     "tasks.write": "Convertir una idea en tarea.",
     "tasks.read": "Nombrar y abrir la tarea a la que apunta una idea marcada. Lee solo esa, nunca tu lista.",
     "ui.open": "Abrir la tarea o el documento al que se movió una idea, o al que apunta una marcada.",
-    "ui.capture": "Agregar el modo Idea a la captura rápida."
+    "ui.capture": "Agregar el modo Idea a la captura rápida.",
+    "events.hear event:docs": "Mantener al día, junto a Ideas, cuántas esperan."
   }
 }

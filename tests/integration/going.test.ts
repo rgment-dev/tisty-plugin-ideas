@@ -138,7 +138,7 @@ test("goes to a document, the last written first and never one that takes nothin
   assert.deepEqual(args(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
 });
 
-test("Enter files the idea in the first row there is, which may be today's diary", async (t) => {
+test("Enter files the idea in the first document, never in a day listed before it", async (t) => {
   const { mine, frame, tool } = await opened(t, kept(TWO), {
     answers: { "docs.list": { items: [doc("Todo", "Things today")], next: null } },
   });
@@ -149,7 +149,23 @@ test("Enter files the idea in the first row there is, which may be today's diary
   assert.equal(await frame.locator(".found button").first().textContent(), "Today's diary Diary");
   await query.press("Enter");
   await eventually(() => asked(mine, "docs.moveEntry").length > 0, "it is filed");
-  assert.equal((args(mine, "docs.moveEntry")[0] as { kind: string }).kind, "diary");
+  const [{ kind, to }] = args(mine, "docs.moveEntry") as Record<string, unknown>[];
+  assert.deepEqual([kind, to], ["doc", "Todo"]);
+});
+
+test("Enter with only days of the diary listed files nothing and goes on asking", async (t) => {
+  const { mine, frame, tool } = await opened(t, kept(TWO));
+  await tool(0, words.file).click();
+  await frame.getByRole("button", { name: "Trips" }).waitFor();
+  const query = frame.getByRole("textbox", { name: words.find });
+  await query.fill("diary");
+  const found = frame.locator(".found button");
+  await eventually(async () => (await found.count()) === 2, "only the days are listed");
+  await query.press("Enter");
+  await nap();
+  assert.equal(asked(mine, "docs.moveEntry").length, 0);
+  assert.equal(await frame.getByRole("dialog").count(), 1);
+  assert.equal(await focused(query), true);
 });
 
 for (const [kind, told, opens, at] of [

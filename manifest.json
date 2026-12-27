@@ -62,6 +62,12 @@
       "id": "ui.capture",
       "required": true,
       "why": "Add the Idea mode to the quick capture."
+    },
+    {
+      "id": "events.hear",
+      "required": true,
+      "event": "docs",
+      "why": "Keep beside Ideas how many wait, as they come and go."
     }
   ],
   "contributes": {

@@ -38,7 +38,7 @@ accept it. To see it in the app,
 | :-- | :-- |
 | `manifest.json` | What the plugin adds and each permission, with its reason |
 | `src/sheet.ts` | The wall |
-| `src/index.ts`, `src/handlers/` | What arrives from the quick capture |
+| `src/index.ts`, `src/handlers/` | What arrives from the quick capture, and the number beside Ideas |
 | `src/api/unsaved.ts` | Keeps each change until it is written |
 | `src/ui/` | What is drawn. It never calls Tisty. |
 | `src/api/` | The calls to Tisty |
