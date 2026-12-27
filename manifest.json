@@ -2,7 +2,7 @@
   "id": "ideas",
   "name": "Ideas",
   "version": "0.1.11",
-  "api": "1.0.0",
+  "api": "1.1.0",
   "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
   "categories": ["writing", "planning"],
   "keywords": ["notes", "brainstorm", "capture", "wall"],
@@ -69,7 +69,7 @@
       {
         "kind": "ideas",
         "entry": "sheet.html",
-        "layout": "own"
+        "row": { "title": "Ideas", "icon": "idea" }
       }
     ],
     "captures": [
