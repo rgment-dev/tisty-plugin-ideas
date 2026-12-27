@@ -79,7 +79,8 @@
         "icon": "pencil",
         "hint": "Jot down a loose idea",
         "to": "Ideas",
-        "most": 140
+        "most": 140,
+        "shortcut": true
       }
     ]
   }
