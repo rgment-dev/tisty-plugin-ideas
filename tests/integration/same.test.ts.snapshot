@@ -1,0 +1,350 @@
+exports[`the sheet as it is on the wall > each idea keeps its words, its date and its paper 1`] = `
+{
+  "lines that end in a line feed": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "lines that end in a carriage return and a line feed": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "ideas that say the same": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "1 pin 3 margin-top: 30px; margin-inline: 20px; --angle: -10deg; --along: 22%; rotate: 1deg; translate: 6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "0 tape 3 margin-top: 40px; margin-inline: 5px; --angle: 1deg; --along: 33%; rotate: 2deg; translate: 12px;"
+      },
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "ideas with one heading and other words": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Butter",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "0 tape 3 margin-top: 40px; margin-inline: 5px; --angle: 1deg; --along: 33%; rotate: 2deg; translate: 12px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "code inside an idea": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "~~~\\nleft open",
+        "when": "Dec 21 · 11:01",
+        "hue": "8",
+        "paper": "3 pin 1 margin-top: 40px; margin-inline: 25px; --angle: 6deg; --along: 52%; rotate: 0deg; translate: -12px;"
+      },
+      {
+        "words": "\`\`\`md\\n> [!IDEA] not one\\n\\n  two  spaces\\n\`\`\`",
+        "when": "Dec 21 · 11:00",
+        "hue": "0",
+        "paper": "5 pin 0 margin-top: 50px; margin-inline: 5px; --angle: 3deg; --along: 35%; rotate: 0deg; translate: 0px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "words before the first idea": {
+    "intro": "Loose words,   with spaces.\\n\\n\`\`\`\\n> [!IDEA] 2026-12-01 09:00 · pink\\n> as code\\n\`\`\`",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "ideas written by hand": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "a lazy line\\ngoes on without the mark",
+        "when": "Groceries",
+        "hue": "5",
+        "paper": "0 corner-left 3 margin-top: 20px; margin-inline: 20px; --angle: -2deg; --along: 52%; rotate: -6deg; translate: 12px;"
+      },
+      {
+        "words": "no heading",
+        "when": "",
+        "hue": "8",
+        "paper": "2 corner-left 3 margin-top: 0px; margin-inline: 0px; --angle: -10deg; --along: 64%; rotate: -6deg; translate: -18px;"
+      },
+      {
+        "words": "indented",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "no space after the mark",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "words loose after an idea": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map\\n\\nLoose after it.",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "an idea with no words and one past the limit": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long",
+        "when": "Dec 21",
+        "hue": "0",
+        "paper": "4 tape 2 margin-top: 50px; margin-inline: 20px; --angle: -4deg; --along: 51%; rotate: -3deg; translate: 0px;"
+      },
+      {
+        "words": "",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "endings of both kinds": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "ideas with more than one line between": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "no line at the end": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "many lines at the end": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
+  "a byte order mark": {
+    "intro": "# Ideas",
+    "ideas": [
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Tickets for July   \\n\\nand a map",
+        "when": "Dec 21 · 10:15",
+        "hue": "1",
+        "paper": "0 corner-left 3 margin-top: 30px; margin-inline: 25px; --angle: 4deg; --along: 38%; rotate: -4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  }
+}
+`;
