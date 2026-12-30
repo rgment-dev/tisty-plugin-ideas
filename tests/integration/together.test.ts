@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventually, nap, outside, wordsOf } from "../ideas.ts";
 import { sheetInTisty } from "../sheet-in-tisty.ts";
-import { PLAIN, whole } from "../sheets.ts";
+import { PLAIN, PREFORMATTED, whole } from "../sheets.ts";
 
 test("an idea that was there stays when it is left with no words", async (t) => {
   const page = await sheetInTisty(t, whole(PLAIN));
@@ -31,6 +31,27 @@ test("what two windows type in one idea is all on the sheet", async (t) => {
   await nap();
   assert.ok(isThere("and butter") && isThere("with jam"));
   for (const idea of PLAIN.ideas.slice(1)) assert.ok(isThere(idea));
+});
+
+test("the blank lines inside a pre are all there once two windows type around it", async (t) => {
+  const page = await sheetInTisty(t, whole(PREFORMATTED));
+  const other = await page.anotherWindow();
+  await page.boxes.nth(2).waitFor();
+  await other.boxes.nth(2).waitFor();
+  await page.boxes.nth(0).press("ControlOrMeta+Home");
+  await page.boxes.nth(0).pressSequentially("Above ");
+  await other.boxes.nth(0).press("ControlOrMeta+End");
+  await other.boxes.nth(0).pressSequentially(" below");
+  await outside(page.frame);
+  await outside(other.frame);
+  const isThere = (said: string) => page.text().includes(said);
+  await eventually(() => isThere("Above <pre>") && isThere("</pre> below"), "both are on the sheet");
+  await nap();
+  const [, ...inside] = PREFORMATTED.ideas[2]?.split("\n").slice(1, -1) ?? [];
+  const poems = page.text().split("<pre>").slice(1);
+  assert.ok(poems.length > 0);
+  for (const poem of poems) assert.equal(poem.split("> </pre>")[0], `\n${inside.join("\n")}\n`);
+  for (const idea of PREFORMATTED.ideas.slice(0, 2)) assert.ok(isThere(idea));
 });
 
 for (const [what, theirs] of [
