@@ -6,6 +6,7 @@ export const es: Words = {
   manyWait: "{{n}} ideas esperan que las ordenes",
   add: "Nueva idea",
   none: "Todavía no hay ideas. Anota una desde cualquier parte: en la captura rápida, Tab cambia a idea.",
+  noneYet: "Todavía no hay ideas.",
   loading: "Leyendo tus ideas…",
   words: "Las palabras de la idea",
   drop: "Quitar esta idea",
