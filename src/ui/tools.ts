@@ -21,11 +21,11 @@ export function noteTools(note: Element, actions: { file(): void; task(): void; 
 
   return {
     tools,
-    update(words: Words, hasWords: boolean) {
+    update(words: Words, hasWords: boolean, toTask: boolean) {
       name(file, words.file);
       name(task, words.task);
       name(drop, words.drop);
-      place(tools, hasWords ? [file, task, drop] : [drop]);
+      place(tools, hasWords ? [file, toTask ? task : null, drop] : [drop]);
     },
   };
 }
