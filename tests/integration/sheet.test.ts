@@ -49,6 +49,12 @@ test("the page says it is reading, and then that there is nothing", async (t) =>
   assert.equal(await frame.getByText(words.loading).count(), 0);
 });
 
+test("without ui.capture, an empty wall does not send anyone to the quick capture", async (t) => {
+  const { frame } = await opened(t, kept(wall()), { without: ["ui.capture"] });
+  await frame.getByText(words.noneYet, { exact: true }).waitFor();
+  assert.equal(await frame.getByText(words.none).count(), 0);
+});
+
 test("a reading that fails keeps what was read, and says so", async (t) => {
   let works = true;
   const ideas = kept(TWO);

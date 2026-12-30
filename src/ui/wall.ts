@@ -28,6 +28,8 @@ export interface SheetView extends Shared, Docs {
   readonly isTooLong: boolean;
   /** Whether it may open what an idea points to, or where one went. */
   readonly opens: boolean;
+  /** Whether the quick capture has its mode. */
+  readonly captures: boolean;
   readonly tasks: Known["tasks"];
   /** The day it is, as 2026-12-21. */
   readonly today: string;
@@ -93,7 +95,7 @@ function readSheet(actions: Actions, again: () => void) {
       say(add, words.add);
       place(header, [title, reading ? null : add]);
       say(intro, read.wall.intro);
-      say(none, words.none);
+      say(none, now.captures ? words.none : words.noneYet);
       say(tooLong, words.tooLong);
       if (gone.length > 0) {
         const waiting = marksIn(now).filter((one) => gone.some((note) => markOf([one], note)));

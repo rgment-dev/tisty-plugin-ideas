@@ -21,6 +21,7 @@ interface Page {
   readsTasks: boolean;
   makesTasks: boolean;
   opens: boolean;
+  captures: boolean;
 }
 
 const words = () => wordsIn(document.documentElement.lang);
@@ -37,6 +38,7 @@ export async function start(into: HTMLElement): Promise<void> {
     readsTasks: false,
     makesTasks: false,
     opens: false,
+    captures: false,
   };
   const draw = () => {
     if (!page.sheet?.doc) return;
@@ -106,6 +108,7 @@ export async function start(into: HTMLElement): Promise<void> {
   page.readsTasks = met.permissions.includes("tasks.read");
   page.makesTasks = met.permissions.includes("tasks.write");
   page.opens = met.permissions.includes("ui.open");
+  page.captures = met.permissions.includes("ui.capture");
   page.sheet ??= met.sheet;
   look();
 }
