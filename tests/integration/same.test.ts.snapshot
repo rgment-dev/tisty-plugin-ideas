@@ -127,6 +127,29 @@ exports[`the sheet as it is on the wall > each idea keeps its words, its date an
       }
     ]
   },
+  "blank lines inside a pre": {
+    "intro": "",
+    "ideas": [
+      {
+        "words": "<pre>\\none\\n\\n\\n  two\\n\\n</pre>",
+        "when": "Dec 21 · 12:00",
+        "hue": "8",
+        "paper": "1 corner-left 3 margin-top: 50px; margin-inline: 0px; --angle: 10deg; --along: 39%; rotate: -2deg; translate: 18px;"
+      },
+      {
+        "words": "Milk, ñandú y 🚀",
+        "when": "Dec 22 · 08:00",
+        "hue": "4",
+        "paper": "4 pin 3 margin-top: 0px; margin-inline: 0px; --angle: -3deg; --along: 60%; rotate: 4deg; translate: -6px;"
+      },
+      {
+        "words": "Bread",
+        "when": "Dec 20 · 09:30",
+        "hue": "6",
+        "paper": "2 tape 0 margin-top: 40px; margin-inline: 15px; --angle: 13deg; --along: 65%; rotate: 6deg; translate: 6px;"
+      }
+    ]
+  },
   "words before the first idea": {
     "intro": "Loose words,   with spaces.\\n\\n\`\`\`\\n> [!IDEA] 2026-12-01 09:00 · pink\\n> as code\\n\`\`\`",
     "ideas": [

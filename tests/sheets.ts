@@ -19,6 +19,7 @@ const quoted = (heading: string, ...lines: readonly string[]) =>
 const BREAD = quoted("2026-12-20 09:30 · teal", "Bread");
 const TRIP = quoted("2026-12-21 10:15 · coral", "Tickets for July   ", "", "and a map");
 const MILK = quoted("2026-12-22 08:00 · lime · right", "Milk, ñandú y 🚀");
+const POEM = quoted("2026-12-21 12:00 · blue", "<pre>", "one", "", "", "  two", "", "</pre>");
 const TITLE = "# Ideas";
 
 const sheet = (name: string, more: Partial<Written> = {}): Written => ({
@@ -45,6 +46,9 @@ function endingIn(ending: string, one: Written): Written {
 
 export const PLAIN = sheet("lines that end in a line feed");
 
+/** Its blank lines are inside a block of HTML, where each one is seen. */
+export const PREFORMATTED = sheet("blank lines inside a pre", { ideas: [BREAD, MILK, POEM] });
+
 /** Sheets as Tisty and the wall leave them. */
 export const TIDY: readonly Written[] = [
   PLAIN,
@@ -61,6 +65,7 @@ export const TIDY: readonly Written[] = [
       MILK,
     ],
   }),
+  PREFORMATTED,
   sheet("words before the first idea", {
     head: [
       "---",
