@@ -19,6 +19,8 @@ interface Page {
   /** The key of the idea just added. */
   fresh: string | null;
   readsTasks: boolean;
+  makesTasks: boolean;
+  opens: boolean;
 }
 
 const words = () => wordsIn(document.documentElement.lang);
@@ -33,6 +35,8 @@ export async function start(into: HTMLElement): Promise<void> {
     trouble: null,
     fresh: null,
     readsTasks: false,
+    makesTasks: false,
+    opens: false,
   };
   const draw = () => {
     if (!page.sheet?.doc) return;
@@ -100,6 +104,8 @@ export async function start(into: HTMLElement): Promise<void> {
   });
   const met = await hello;
   page.readsTasks = met.permissions.includes("tasks.read");
+  page.makesTasks = met.permissions.includes("tasks.write");
+  page.opens = met.permissions.includes("ui.open");
   page.sheet ??= met.sheet;
   look();
 }

@@ -19,6 +19,8 @@ export interface Shared {
   readonly words: Words;
   readonly language: string;
   readonly reading: boolean;
+  /** Whether an idea may be turned into a task. */
+  readonly makesTasks: boolean;
 }
 
 export interface StickyActions {
@@ -50,7 +52,10 @@ const looksAs = (one: StickyView, other: StickyView): boolean =>
   !other.mark;
 
 const speaksAs = (one: Shared, other: Shared): boolean =>
-  one.words === other.words && one.language === other.language && one.reading === other.reading;
+  one.words === other.words &&
+  one.language === other.language &&
+  one.reading === other.reading &&
+  one.makesTasks === other.makesTasks;
 
 /** An idea as a note on the wall. It keeps its nodes, so what is being written is never drawn over. */
 export function sticky(first: Hung, actions: StickyActions): Sticky {
@@ -109,7 +114,7 @@ export function sticky(first: Hung, actions: StickyActions): Sticky {
       words.update(text, more.words.words);
       say(read, text);
       say(when, whenOf(heading, more.language));
-      tools.update(more.words, text !== "");
+      tools.update(more.words, text !== "", more.makesTasks);
       if (next.mark) {
         corner.title = next.mark.by;
         mark.update(next.mark, more.words, more.reading);

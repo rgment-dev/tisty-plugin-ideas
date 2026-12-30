@@ -45,7 +45,7 @@
     },
     {
       "id": "tasks.write",
-      "required": true,
+      "required": false,
       "why": "Turn an idea into a task."
     },
     {
@@ -55,17 +55,17 @@
     },
     {
       "id": "ui.open",
-      "required": true,
+      "required": false,
       "why": "Open the task or the document an idea went to, or that a marked one points to."
     },
     {
       "id": "ui.capture",
-      "required": true,
+      "required": false,
       "why": "Add the Idea mode to the quick capture."
     },
     {
       "id": "events.hear",
-      "required": true,
+      "required": false,
       "event": "docs",
       "why": "Keep beside Ideas how many wait, as they come and go."
     }

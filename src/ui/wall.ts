@@ -10,7 +10,7 @@ import { hanging } from "./hanging.ts";
 import type { Mark } from "./mark.ts";
 import { noticeLine, type Sent } from "./notice.ts";
 import { type Answers, questions } from "./questions.ts";
-import { markedBy, whyOf } from "./saying.ts";
+import { markedBy, unopened, whyOf } from "./saying.ts";
 import type { Shared, StickyActions } from "./sticky.ts";
 
 export interface Trouble {
@@ -26,6 +26,8 @@ export interface SheetView extends Shared, Docs {
   readonly sent: Sent | null;
   /** So long that it can only be read here, though it may be written. */
   readonly isTooLong: boolean;
+  /** Whether it may open what an idea points to, or where one went. */
+  readonly opens: boolean;
   readonly tasks: Known["tasks"];
   /** The day it is, as 2026-12-21. */
   readonly today: string;
@@ -50,9 +52,10 @@ function markOn({ note }: Hung, view: SheetView): Mark | null {
   const mark = markOf(marksIn(view), note);
   if (!mark) return null;
   const { docs, tasks, words } = view;
+  const why = whyOf(mark, { notes: view.read?.wall.notes ?? [], docs, tasks }, words);
   return {
     by: markedBy(mark.mark, words),
-    why: whyOf(mark, { notes: view.read?.wall.notes ?? [], docs, tasks }, words),
+    why: view.opens ? why : unopened(why),
     said: mark.mark.said,
   };
 }
@@ -130,7 +133,7 @@ export function openSheet(into: Element, actions: Actions): (view: SheetView) =>
     main.ariaBusy = read === null && trouble === null ? "true" : null;
     say(loading, words.loading);
     say(retry, words.retry);
-    if (sent) notice.update(sent);
+    if (sent) notice.update(now.opens ? sent : { text: sent.text });
     place(failed, [why, trouble?.of === "read" ? retry : null]);
     const told = trouble ? failed : null;
     if (read) place(main, sheet.drawn(now, read, [sent ? notice.line : null, told]));

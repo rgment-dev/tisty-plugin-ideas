@@ -26,6 +26,13 @@ function nameOf(to: Exclude<Pointed, "unread">, words: Words): NonNullable<Why["
   return { ...to, name: to.name ?? words.untitled };
 }
 
+/** The same sentence, where the person lets nothing be opened. */
+export const unopened = ({ before, to, after }: Why): Why => ({
+  before,
+  to: to && { name: to.name },
+  after,
+});
+
 export function whyOf(marked: MarkedIdea, known: Known, words: Words): Why {
   const reason = reasonOf(marked, known);
   if (reason.why === null) return { before: markedBy(marked.mark, words), after: "" };
