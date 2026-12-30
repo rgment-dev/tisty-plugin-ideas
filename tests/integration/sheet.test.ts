@@ -241,7 +241,7 @@ test("the documents that did not come are asked for again the next time, marks o
   await frame.getByRole("button", { name: "Trips" }).waitFor();
 });
 
-const TASK = { reason: "moved", instead: { kind: "task", id: "task", heading: null } } as const;
+const TASK = { reason: "moved", instead: { kind: "task", id: "task", heading: null, gone: false, title: null } } as const;
 
 test("tasks.get answered: a mark names the task the idea went to, and opens it", async (t) => {
   const { mine, frame } = await opened(t, kept(TWO, [mark(MILK, "Milk", TASK)]));

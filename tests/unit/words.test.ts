@@ -79,8 +79,8 @@ describe("an idea an assistant marked", () => {
       said(whyOf(mark(over), { notes, docs, tasks }, words));
     assert.equal(why({ reason: "wrong" }), "Wrong");
     const doc = (id: string, heading: string | null = null) =>
-      ({ kind: "doc", id, heading }) as const;
-    const a = (id: string) => ({ kind: "task", id, heading: null }) as const;
+      ({ kind: "doc", id, heading, gone: false, title: null }) as const;
+    const a = (id: string) => ({ kind: "task", id, heading: null, gone: false, title: null }) as const;
     assert.equal(why({ reason: "duplicate", instead: doc("sheet", "there") }), "A copy of «Bread»");
     assert.equal(why({ reason: "moved", instead: doc("d1") }), "Moved to «Trips»");
     assert.equal(

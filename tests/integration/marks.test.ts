@@ -41,7 +41,7 @@ test("open the document they name", async (t) => {
   const marks = [
     mark(MILK, "Milk", {
       reason: "duplicate",
-      instead: { kind: "doc", id: "Shopping", heading: null },
+      instead: { kind: "doc", id: "Shopping", heading: null, gone: false, title: null },
     }),
   ];
   const { mine, notes } = await opened(t, kept(TWO, marks), {
@@ -57,7 +57,7 @@ test("open the document they name", async (t) => {
 
 const TASK = "01MA57TQTN3JM9HTCWR4A3HF8N";
 const moved = (id: string) =>
-  ({ reason: "moved", instead: { kind: "task", id, heading: null } }) as const;
+  ({ reason: "moved", instead: { kind: "task", id, heading: null, gone: false, title: null } }) as const;
 const GONE_TO_TASK = [mark(MILK, "Milk", moved(TASK))];
 
 test("as gone to a task, name it and open it, and read no other task", async (t) => {
@@ -137,7 +137,7 @@ test("say no document is gone while the list of them could not be read", async (
   const marks = [
     mark(MILK, "Milk", {
       reason: "moved",
-      instead: { kind: "doc", id: "Shopping", heading: null },
+      instead: { kind: "doc", id: "Shopping", heading: null, gone: false, title: null },
     }),
   ];
   const { mine, notes } = await opened(t, kept(TWO, marks), {

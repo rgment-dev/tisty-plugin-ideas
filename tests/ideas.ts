@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame, Locator } from "playwright-core";
-import type { DocCard, DocRead, IdeaMark, MarkedIdea, TaskRead } from "tisty-api";
+import type { DocCard, DocRead, DocsUpdateArgs, IdeaMark, MarkedIdea, TaskRead } from "tisty-api";
 import { eventually, refuses, tisty } from "../sdk/simulated.mjs";
 
 export { eventually };
@@ -47,7 +47,7 @@ export function kept(text: string, marks: readonly MarkedIdea[] = []) {
   const write = (next: string) => {
     sheet.text = next;
     sheet.turn += 1;
-    return { id: SHOWN, print: print() };
+    return { id: SHOWN, print: print(), entry: null };
   };
   const without = (heading: string) =>
     sheet.text
@@ -75,8 +75,10 @@ export function kept(text: string, marks: readonly MarkedIdea[] = []) {
         body: { text: sheet.text, cut: false },
         next: null,
         ideasFlagged: sheet.marks,
+        fields: null,
+        wordsFields: null,
       }),
-      "docs.update": (asked: { text: string; print: string }) =>
+      "docs.update": (asked: DocsUpdateArgs) =>
         asked.print === print() ? write(asked.text) : refuses("changed")(),
       "docs.moveEntry": ({ heading }: { heading: string }) => {
         write(without(heading));
@@ -84,7 +86,7 @@ export function kept(text: string, marks: readonly MarkedIdea[] = []) {
       },
       "docs.unflag": ({ heading }: { heading: string }) => {
         sheet.marks = sheet.marks.filter((one) => one.heading !== heading);
-        return { id: SHOWN, print: print() };
+        return { id: SHOWN, print: print(), entry: null };
       },
       "docs.list": { items: [doc("trips", "Trips"), doc("home", "Home")], next: null },
       "tasks.get": { id: "task", title: "Buy milk" } as TaskRead,
