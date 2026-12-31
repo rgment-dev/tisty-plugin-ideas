@@ -70,19 +70,11 @@ test("a note dragged over another takes its place", async (t) => {
   );
 });
 
-test("the ideas an assistant marked go together, once the person says so", async (t) => {
+test("the ideas an assistant marked go together, with no question", async (t) => {
   const ideas = kept(BODY, [mark(TEAL, "Pan"), mark(LIME, "Huevos")]);
-  const { frame, boxes } = await opened(t, ideas, { language: "es" });
+  const { frame } = await opened(t, ideas, { language: "es" });
   const drop = words.dropAll.replace("{{n}}", "2");
   await frame.locator(".bar").getByRole("button", { name: drop }).click();
-  const dialog = frame.getByRole("dialog");
-  assert.deepEqual(await dialog.getByRole("listitem").allTextContents(), ["«Pan»", "«Huevos»"]);
-  await dialog.getByRole("button", { name: words.cancel }).click();
-  await dialog.waitFor({ state: "detached" });
-  assert.equal(await boxes.count(), 3);
-
-  await frame.locator(".bar").getByRole("button", { name: drop }).click();
-  await dialog.getByRole("button", { name: drop }).click();
   await eventually(() => texts(ideas.sheet.text).join() === "Leche", "both are gone");
   await frame.locator(".bar").waitFor({ state: "detached" });
 });

@@ -45,6 +45,7 @@ export interface Actions extends OnOne, Answers {
   add(): void;
   move(from: number, to: number): void;
   toTask(note: Note): void;
+  dropAllMarked(notes: readonly Note[]): void;
   unmark(notes: readonly Note[]): void;
 }
 
@@ -82,7 +83,7 @@ function readSheet(actions: Actions, again: () => void) {
   );
   const bar = marksBar({
     unmark: () => actions.unmark(marked()),
-    drop: () => (marked().length === 1 ? actions.dropAllMarked(marked()) : over.dropAll()),
+    drop: () => actions.dropAllMarked(marked()),
   });
 
   return {
@@ -98,7 +99,7 @@ function readSheet(actions: Actions, again: () => void) {
       say(tooLong, words.tooLong);
       if (gone.length > 0) bar.update(gone, now);
       wall.update(read, (one) => markOn(one, now), now);
-      over.update(now, gone, words);
+      over.update(now, words);
       return [
         header,
         ...said,

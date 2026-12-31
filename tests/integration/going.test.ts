@@ -6,13 +6,11 @@ import { wordsIn } from "../../src/words/index.ts";
 import {
   args,
   asked,
-  BREAD,
   doc,
   eventually,
   focused,
   kept,
   MILK,
-  mark,
   nap,
   opened,
   reads,
@@ -243,20 +241,6 @@ for (const [how, close] of [
     await close(box);
     await box.waitFor({ state: "detached" });
     assert.equal(await focused(tool(1, words.file)), true);
-  });
-
-  test(`${how} deletes none of the marked and goes back to the button that asked`, async (t) => {
-    const ideas = kept(TWO, [mark(BREAD, "Bread"), mark(MILK, "Milk")]);
-    const { mine, frame } = await opened(t, ideas);
-    const all = frame.getByRole("button", { name: "Delete all 2" });
-    await all.focus();
-    await all.press("Enter");
-    const box = frame.getByRole("dialog");
-    await box.waitFor();
-    await close(box);
-    await box.waitFor({ state: "detached" });
-    assert.equal(await focused(all), true);
-    assert.equal(asked(mine, "docs.removeEntries").length, 0);
   });
 }
 

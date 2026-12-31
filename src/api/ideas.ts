@@ -5,6 +5,7 @@ type Move = TistyMethods["docs.moveEntry"]["args"];
 export type To = Pick<Move, "to"> & { readonly kind: NonNullable<Move["kind"]> };
 
 const TRIES = 3;
+const REMOVED_AT_ONCE = 50;
 
 /** All a sheet says, entry by entry. */
 export async function readSheet(id: string): Promise<readonly DocEntry[]> {
@@ -31,8 +32,11 @@ export async function addTo(
   return (await call("docs.addEntry", { doc, text, ...(hue && { hue }) })).entry;
 }
 
-export const removeFrom = (id: string, entries: readonly EntryNow[]): Promise<unknown> =>
-  call("docs.removeEntries", { id, entries });
+/** Tisty tells the person how many went, with a way to undo it. */
+export async function removeFrom(id: string, entries: readonly EntryNow[]): Promise<void> {
+  for (let at = 0; at < entries.length; at += REMOVED_AT_ONCE)
+    await call("docs.removeEntries", { id, entries: entries.slice(at, at + REMOVED_AT_ONCE) });
+}
 
 /** Puts it right before another of its sheet, or last. */
 export const placeIn = (

@@ -7,6 +7,7 @@ import {
   asked,
   BREAD,
   eventually,
+  idea,
   kept,
   MILK,
   mark,
@@ -15,6 +16,7 @@ import {
   reads,
   SHOWN,
   TWO,
+  wall,
 } from "../ideas.ts";
 
 const words = wordsIn("en");
@@ -113,6 +115,23 @@ test("keep the mark of an idea that could not be deleted", async (t) => {
   assert.equal(asked(mine, "docs.updateEntry").length, 0);
   assert.equal(ideas.sheet.text, TWO);
   assert.equal(ideas.sheet.marks.length, 1);
+});
+
+test("go with no question however many they are, as many at once as Tisty takes", async (t) => {
+  const many = Array.from({ length: 51 }, (_, at) => ({
+    heading: `2026-12-20 09:${String(at).padStart(2, "0")} · teal`,
+    text: `Idea ${at}`,
+  }));
+  const ideas = kept(
+    wall(...many.map(({ heading, text }) => idea(heading, text)), idea(MILK, "Milk")),
+    many.map(({ heading, text }) => mark(heading, text)),
+  );
+  const { mine, frame } = await opened(t, ideas);
+  await frame.getByRole("button", { name: "Delete all 51" }).click();
+  await reads(frame, ["Milk"]);
+  await eventually(() => ideas.sheet.text === wall(idea(MILK, "Milk")), "all are gone");
+  const sent = args(mine, "docs.removeEntries") as { entries: unknown[] }[];
+  assert.deepEqual(sent.map(({ entries }) => entries.length), [50, 1]);
 });
 
 test("go once their idea is deleted", async (t) => {
