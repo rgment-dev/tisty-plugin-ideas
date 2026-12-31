@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eventually, nap, outside, wordsOf } from "../ideas.ts";
+import { eventually, nap, outside, TO_END, TO_START, wordsOf } from "../ideas.ts";
 import { sheetInTisty } from "../sheet-in-tisty.ts";
 import { PLAIN, PREFORMATTED, whole } from "../sheets.ts";
 
@@ -38,9 +38,9 @@ test("the blank lines inside a pre are all there once two windows type around it
   const other = await page.anotherWindow();
   await page.boxes.nth(2).waitFor();
   await other.boxes.nth(2).waitFor();
-  await page.boxes.nth(0).press("ControlOrMeta+Home");
+  await page.boxes.nth(0).press(TO_START);
   await page.boxes.nth(0).pressSequentially("Above ");
-  await other.boxes.nth(0).press("ControlOrMeta+End");
+  await other.boxes.nth(0).press(TO_END);
   await other.boxes.nth(0).pressSequentially(" below");
   await outside(page.frame);
   await outside(other.frame);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Frame } from "playwright-core";
 import { wordsIn } from "../../src/words/index.ts";
-import { eventually, nap, outside, wordsOf } from "../ideas.ts";
+import { eventually, nap, outside, TO_END, wordsOf } from "../ideas.ts";
 import { type SheetInTisty, sheetInTisty } from "../sheet-in-tisty.ts";
 import { LOOSE, TIDY, type Written, whole } from "../sheets.ts";
 
@@ -76,7 +76,7 @@ test("the sheet as it is on the wall", async (t) => {
         const box = page.boxes.nth(hangs(one, nth));
         const was = await box.inputValue();
         if (was.length >= FULL) continue;
-        await box.press("ControlOrMeta+End");
+        await box.press(TO_END);
         await box.pressSequentially("!");
         await outside(page.frame);
         const what = `idea ${nth} of ${one.name}`;
