@@ -25,7 +25,7 @@ export function questions(answers: Answers, changed: () => void) {
     update(docs: Docs, words: Words) {
       filed?.update(docs, words);
     },
-    file(note: Note, sheet: string, today: string) {
+    file(note: Note, sheet: string, today: string | null) {
       const mine = filing(note.text, sheet, today, {
         close: closeFiling,
         toToday: () => {

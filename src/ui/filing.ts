@@ -44,13 +44,19 @@ function dayAsked(today: string, answer: (day: string) => void) {
   return { line, day, send };
 }
 
-export function filing(idea: string, sheet: string, today: string, actions: Actions) {
+/** `today` is null when an idea may not go to the diary. */
+export function filing(
+  idea: string,
+  sheet: string,
+  today: string | null,
+  actions: Actions,
+) {
   const { box, title } = dialog(actions.close);
   // Of kind text: in one of kind search, Escape empties it before it closes the question.
   const query = searchField({ type: "text" });
   const list = made("ul", { className: "found" });
   const none = made("li", { className: "none" });
-  const asked = dayAsked(today, actions.toDay);
+  const asked = dayAsked(today ?? "", actions.toDay);
   const cancel = button("", actions.close);
   box.append(
     made("p", { className: "idea" }, idea),
@@ -79,11 +85,14 @@ export function filing(idea: string, sheet: string, today: string, actions: Acti
       under,
       press: () => actions.toDoc(doc, title),
     }));
-    const { today, otherDay, diary } = words;
-    const days: readonly Place[] = [
-      { id: "today", title: today, under: diary, press: actions.toToday },
-      { id: "day", title: otherDay, under: diary, press: askDay },
-    ];
+    const { diary } = words;
+    const days: readonly Place[] =
+      today === null
+        ? []
+        : [
+            { id: "today", title: words.today, under: diary, press: actions.toToday },
+            { id: "day", title: words.otherDay, under: diary, press: askDay },
+          ];
     const places = [...days.filter(({ title }) => folded(title).includes(wanted)), ...found];
     firstDoc = found[0];
     if (docs) say(none, words.noDoc);

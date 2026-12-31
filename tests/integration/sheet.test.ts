@@ -258,6 +258,19 @@ test("docs.list denied: an idea still goes to today's diary", async (t) => {
   assert.equal((args(mine, "docs.moveEntry")[0] as { kind: string }).kind, "diary");
 });
 
+test("without writing in the diary, an idea is offered only the documents", async (t) => {
+  const lacks = { by: "person", permission: "docs.write", ask: "now" } as const;
+  const { mine, frame, tool } = await opened(t, kept(TWO), {
+    answers: { "permissions.check": { lacks, assistants: null } },
+  });
+  await tool(1, words.file).click({ force: true });
+  await frame.getByRole("button", { name: "Trips" }).waitFor();
+  assert.equal(await frame.getByRole("button", { name: words.diary }).count(), 0);
+  assert.deepEqual(args(mine, "permissions.check"), [
+    { method: "docs.moveEntry", reach: { kind: "diary" } },
+  ]);
+});
+
 test("the documents that did not come are asked for again the next time, marks or not", async (t) => {
   let works = false;
   const { frame, tool } = await opened(t, kept(TWO, [mark(MILK, "Milk")]), {

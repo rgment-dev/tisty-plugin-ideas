@@ -15,4 +15,11 @@ export async function everyDoc(which: Omit<DocsListArgs, "after"> = {}): Promise
   return found;
 }
 
+/** Asked apart: the permissions a page is told do not say which of the two to write it has. */
+export async function writesDiary(): Promise<boolean> {
+  const asked = { method: "docs.moveEntry", reach: { kind: "diary" } };
+  const { lacks } = await call("permissions.check", asked);
+  return lacks?.permission !== "docs.write";
+}
+
 export const openThere = (at: UiOpenArgs): void => unminded(call("ui.open", at));

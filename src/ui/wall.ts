@@ -30,6 +30,8 @@ export interface SheetView extends Shared, Docs {
   readonly isTooLong: boolean;
   /** Whether it may open what an idea points to, or where one went. */
   readonly opens: boolean;
+  /** Whether an idea may go to a day of the diary. */
+  readonly writesDiary: boolean;
   /** Whether the quick capture has its mode. */
   readonly captures: boolean;
   readonly readsTasks: Known["readsTasks"];
@@ -75,7 +77,7 @@ function readSheet(actions: Actions, again: () => void) {
   const wall = hanging(
     {
       ...actions,
-      file: ({ note }) => over.file(note, view?.doc ?? "", view?.today ?? ""),
+      file: ({ note }) => over.file(note, view?.doc ?? "", view?.writesDiary ? view.today : null),
       toTask: ({ note }) => actions.toTask(note),
       unmark: ({ note }) => actions.unmark([note]),
     },

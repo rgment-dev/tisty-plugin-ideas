@@ -3,7 +3,7 @@ import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import { letterOf, modKey } from "../sdk/keys.ts";
 import type { To } from "./api/ideas.ts";
 import { listed } from "./api/listed.ts";
-import { openThere } from "./api/places.ts";
+import { openThere, writesDiary } from "./api/places.ts";
 import { type Keeper, keeping } from "./api/unsaved.ts";
 import { type Board, bornHeading, type Note } from "./core/board.ts";
 import { carried, type Wall, wallOf } from "./core/wall.ts";
@@ -19,6 +19,7 @@ interface Page {
   fresh: string | null;
   readsTasks: boolean;
   makesTasks: boolean;
+  writesDiary: boolean;
   opens: boolean;
   captures: boolean;
 }
@@ -36,6 +37,7 @@ export async function start(into: HTMLElement): Promise<void> {
     fresh: null,
     readsTasks: false,
     makesTasks: false,
+    writesDiary: false,
     opens: false,
     captures: false,
   };
@@ -116,6 +118,12 @@ export async function start(into: HTMLElement): Promise<void> {
   page.opens = met.permissions.includes("ui.open");
   page.captures = met.permissions.includes("ui.capture");
   page.sheet ??= met.sheet;
+  void writesDiary()
+    .catch(() => false)
+    .then((may) => {
+      page.writesDiary = may;
+      draw();
+    });
   look();
 }
 
