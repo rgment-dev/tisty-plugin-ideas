@@ -1,120 +1,72 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import {
-  added,
-  amongOf,
-  bornHeading,
-  dropped,
-  introOf,
-  notesOf,
-  ordered,
-  rewritten,
-  shifted,
-} from "../../src/core/board.ts";
-import { markOf } from "../../src/core/marks.ts";
+import { boardOf, bornHeading, placed } from "../../src/core/board.ts";
 import { HUES, hueOf, shapeOf, stampOf, whenOf } from "../../src/core/note.ts";
-import { mark } from "../ideas.ts";
+import { kept, mark } from "../ideas.ts";
+import { notesOf } from "../markdown.ts";
 
 const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const sheet = read("sheet.md").replaceAll("\r\n", "\n");
-const said: {
-  ideas: { heading: string; text: string }[];
-  marks: { heading: string; text: string; stands: boolean }[];
-} = JSON.parse(read("sheet.json"));
+const said: { ideas: { heading: string; text: string }[] } = JSON.parse(read("sheet.json"));
 
 const ONE = { heading: "2026-12-20 09:30 · teal", text: "Bread" };
 const TWO = { heading: "2026-12-21 09:30 · coral", text: "Milk\nand eggs" };
 const BODY =
   "---\nview: notes\n---\n\n# Ideas\n\nLoose ones.\n\n> [!IDEA] 2026-12-20 09:30 · teal\n> Bread\n\n> [!IDEA] 2026-12-21 09:30 · coral\n> Milk\n> and eggs\n";
 
+const listed = (text: string, marks: Parameters<typeof kept>[1] = []) =>
+  kept(text, marks).answers["docs.listEntries"]().items;
+
 describe("the sheet as notes", () => {
   it("reads each idea and what is said before them", () => {
-    assert.deepEqual(notesOf(BODY), [ONE, TWO]);
-    assert.equal(introOf(BODY), "Loose ones.");
-    assert.equal(introOf("Only words"), "Only words");
-  });
-
-  it("leaves an idea written inside a fence as code", () => {
-    const fenced = `${BODY}\n\`\`\`\n> [!IDEA] no\n\`\`\`\n`;
-    assert.equal(notesOf(fenced).length, 2);
-    assert.deepEqual(notesOf("> ```\n> [!IDEA] no\n\n> [!IDEA] yes\n> a\n"), [
-      { heading: "yes", text: "a" },
-    ]);
-  });
-
-  it("adds, rewrites and drops one without touching the rest", () => {
-    const three = { heading: "2026-12-22 · pink", text: "Tea" };
-    assert.deepEqual(notesOf(added(three)(BODY)), [ONE, TWO, three]);
-    assert.deepEqual(notesOf(rewritten(ONE, "Rye bread")(BODY)), [
-      { ...ONE, text: "Rye bread" },
-      TWO,
-    ]);
-    const left = dropped(ONE)(BODY);
-    assert.deepEqual(notesOf(left), [TWO]);
-    assert.equal(
-      left.startsWith("---\nview: notes\n---\n\n# Ideas\n\nLoose ones.\n\n> [!IDEA]"),
-      true,
-    );
-  });
-
-  it("removes nothing for an idea that is no longer there", () => {
-    assert.equal(dropped({ heading: "gone", text: "gone" })(BODY), BODY);
-  });
-
-  it("keeps what was written on an idea someone else changed or removed, beside theirs", () => {
-    const theirs = rewritten(ONE, "Rye bread")(BODY);
-    const mine = [rewritten(ONE, "Bread an"), rewritten({ ...ONE, text: "Bread an" }, "Bread and")];
-    const both = mine.reduce((body, change) => change(body), theirs);
+    const { intro, notes, isCut } = boardOf(listed(BODY));
     assert.deepEqual(
-      notesOf(both).map(({ text }) => text),
-      ["Rye bread", TWO.text, "Bread and"],
+      notes.map(({ heading, text }) => ({ heading, text })),
+      [ONE, TWO],
     );
-    assert.deepEqual(notesOf(rewritten(ONE, "Tea")(dropped(ONE)(BODY))), [
-      TWO,
-      { ...ONE, text: "Tea" },
-    ]);
+    assert.equal(intro, "Loose ones.");
+    assert.equal(isCut, false);
+    assert.ok(notes.every(({ key, entry }) => key === entry?.entry && entry.print));
+    assert.equal(new Set(notes.map(({ key }) => key)).size, 2);
   });
 
-  it("tells apart two that say the same, and takes neither's place once one is gone", () => {
-    const twins = added(ONE)(BODY);
-    assert.deepEqual(amongOf(notesOf(twins)), [
-      { at: 0, of: 2 },
-      { at: 0, of: 1 },
-      { at: 1, of: 2 },
-    ]);
-    const second = { at: 1, of: 2 };
-    const texts = (body: string) => notesOf(body).map(({ text }) => text);
-    assert.deepEqual(texts(rewritten(ONE, "Tea", second)(twins)), ["Bread", TWO.text, "Tea"]);
-    assert.deepEqual(texts(dropped(ONE, second)(twins)), ["Bread", TWO.text]);
-
-    assert.deepEqual(texts(rewritten(ONE, "Tea", second)(BODY)), ["Bread", TWO.text, "Tea"]);
-    assert.equal(dropped(ONE, second)(BODY), BODY);
+  it("hangs one by the key it already had, and keeps its mark", () => {
+    const entries = listed(BODY, [mark(ONE.heading, ONE.text)]);
+    const [one, two] = boardOf(entries, (entry) => `key of ${entry}`).notes;
+    assert.equal(one?.key, `key of ${one?.entry?.entry}`);
+    assert.equal(one?.mark?.said, "Already bought");
+    assert.equal(two?.mark, null);
   });
 
-  it("writes nothing twice when it is already there, nor an idea with no words", () => {
-    const there = rewritten(ONE, "Rye bread")(BODY);
-    assert.equal(rewritten(ONE, "Rye bread")(there), there);
-    assert.equal(rewritten(ONE, "")(there), there);
+  it("says when an idea did not come whole", () => {
+    const cut = listed(BODY).map((entry) => ({
+      ...entry,
+      pieces: entry.pieces.map((piece) => ({ ...piece, text: { ...piece.text, cut: true } })),
+    }));
+    assert.equal(boardOf(cut).isCut, true);
   });
 
-  it("keeps the line endings the sheet came with", () => {
-    const windows = BODY.replaceAll("\n", "\r\n");
-    assert.ok(!rewritten(ONE, "Rye")(windows).replaceAll("\r\n", "").includes("\n"));
-  });
-
-  it("puts them in order, and one that came meanwhile last", () => {
+  it("takes one right before another or last, and moves nothing that is not there", () => {
     const three = { heading: "2026-12-22 · pink", text: "Tea" };
-    assert.deepEqual(notesOf(ordered([TWO, ONE])(added(three)(BODY))), [TWO, ONE, three]);
-    assert.deepEqual(shifted([1, 2, 3], 0, 2), [2, 3, 1]);
+    const { notes } = boardOf(listed(`${BODY}\n> [!IDEA] ${three.heading}\n> Tea\n`));
+    const [a = "", b = "", c = ""] = notes.map(({ key }) => key);
+    const order = (key: string, before: string | null) =>
+      placed(notes, key, before).map(({ text }) => text);
+    assert.deepEqual(order(c, a), ["Tea", "Bread", TWO.text]);
+    assert.deepEqual(order(a, null), [TWO.text, "Tea", "Bread"]);
+    assert.deepEqual(order(a, c), [TWO.text, "Bread", "Tea"]);
+    assert.equal(placed(notes, "gone", a), notes);
+    assert.equal(placed(notes, b, b), notes);
   });
 
   it("dates a new one and never gives it the colour of the last", () => {
     const at = new Date(2026, 11, 22, 9, 5);
     assert.equal(stampOf(at), "2026-12-22 09:05");
+    const { notes } = boardOf(listed(BODY));
     const last = hueOf(TWO.heading);
     for (const roll of [0, 0.09, 0.5, 0.999]) {
-      const heading = bornHeading(BODY, at, roll);
+      const heading = bornHeading(notes, at, roll);
       assert.equal(heading.startsWith("2026-12-22 09:05 · "), true);
       assert.notEqual(hueOf(heading), last);
       assert.ok(hueOf(heading) < HUES.length);
@@ -137,14 +89,8 @@ describe("the sheet Tisty reads too", () => {
     ["a line feed", sheet],
     ["a carriage return and a line feed", sheet.replaceAll("\n", "\r\n")],
   ]) {
-    it(`reads the same ideas and keeps the same marks, lines ending in ${ending}`, () => {
-      const notes = notesOf(body);
-      assert.deepEqual(notes, said.ideas);
-      const marks = said.marks.map(({ heading, text }) => mark(heading, text));
-      assert.deepEqual(
-        marks.map((one) => notes.some((note) => markOf([one], note))),
-        said.marks.map((one) => one.stands),
-      );
+    it(`is read by these tests as the same ideas, lines ending in ${ending}`, () => {
+      assert.deepEqual(notesOf(body), said.ideas);
     });
   }
 });

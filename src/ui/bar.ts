@@ -1,5 +1,5 @@
-import type { MarkedIdea } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
+import type { Marked } from "../core/board.ts";
 import { latestOf, stamped } from "../core/marks.ts";
 import { filled } from "../words/index.ts";
 import { button } from "./dom.ts";
@@ -15,7 +15,8 @@ export function marksBar(actions: { drop(): void; unmark(): void }) {
   const bar = made("div", { className: "bar" });
   return {
     bar,
-    update(marks: readonly MarkedIdea[], many: number, { words, language, reading }: Shared) {
+    update(marks: readonly Marked[], { words, language, reading }: Shared) {
+      const many = marks.length;
       const latest = latestOf(marks);
       said.data = countSaid(marks, words);
       if (latest) say(at, stamped(latest, language));

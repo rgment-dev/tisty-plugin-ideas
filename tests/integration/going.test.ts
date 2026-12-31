@@ -26,12 +26,13 @@ const words = wordsIn("en");
 
 test("becomes a task, says so for eight seconds and opens it", async (t) => {
   const ideas = kept(TWO);
+  const entry = ideas.nameOf("Milk");
   const { mine, frame, tool } = await opened(t, ideas, {
     answers: {
-      "docs.moveEntry": (asked) => {
-        ideas.answers["docs.moveEntry"](asked);
-        return { id: "made", removed: true, title: "Buy milk" };
-      },
+      "docs.moveEntry": (asked) => ({
+        ...ideas.answers["docs.moveEntry"](asked),
+        title: "Buy milk",
+      }),
     },
   });
   await reads(frame, ["Milk", "Bread"]);
@@ -39,8 +40,9 @@ test("becomes a task, says so for eight seconds and opens it", async (t) => {
   await tool(0, words.task).click();
   const status = frame.getByRole("status");
   await status.getByText("Now a task: «Buy milk»").waitFor();
-  const [{ heading, text, kind }] = args(mine, "docs.moveEntry") as Record<string, unknown>[];
-  assert.deepEqual([heading, text, kind], [MILK, "Milk", "task"]);
+  assert.deepEqual(args(mine, "docs.moveEntry"), [
+    { doc: SHOWN, entry, print: `${MILK}\nMilk`, kind: "task" },
+  ]);
   await reads(frame, ["Bread"]);
   await frame.getByRole("button", { name: words.seeTask }).click();
   await eventually(() => asked(mine, "ui.open").length > 0, "it is opened");
@@ -73,7 +75,7 @@ test("goes to another day of the diary, or says why that day takes nothing", asy
       "docs.moveEntry": (asked) =>
         asked.to === "2001-02-03"
           ? refuses("missing")()
-          : ideas.answers["docs.moveEntry"](asked as { heading: string }),
+          : ideas.answers["docs.moveEntry"](asked),
     },
   });
   const files = async (day: string) => {
@@ -113,7 +115,9 @@ test("goes to a document, the last written first and never one that takes nothin
   const { mine, frame, tool } = await opened(t, kept(TWO), {
     answers: {
       "docs.list": ({ after }) =>
-        after ? { items: docs.slice(1), next: null } : { items: docs.slice(0, 1), next: "1" },
+        after
+          ? { items: docs.slice(1), next: null, apart: [] }
+          : { items: docs.slice(0, 1), next: "1", apart: [] },
     },
   });
   await tool(0, words.file).click();
@@ -140,7 +144,7 @@ test("goes to a document, the last written first and never one that takes nothin
 
 test("Enter files the idea in the first document, never in a day listed before it", async (t) => {
   const { mine, frame, tool } = await opened(t, kept(TWO), {
-    answers: { "docs.list": { items: [doc("Todo", "Things today")], next: null } },
+    answers: { "docs.list": { items: [doc("Todo", "Things today")], next: null, apart: [] } },
   });
   await tool(0, words.file).click();
   await frame.getByRole("button", { name: "Things today" }).waitFor();
@@ -176,11 +180,13 @@ for (const [kind, told, opens, at] of [
   test(`says where it went and that it is here too when it could not leave: ${kind}`, async (t) => {
     const { mine, frame, tool, trouble } = await opened(t, kept(TWO), {
       answers: {
-        "docs.list": { items: [doc(SHOWN, "sheet"), doc("New", "New")], next: null },
+        "docs.list": { items: [doc(SHOWN, "sheet"), doc("New", "New")], next: null, apart: [] },
         "docs.moveEntry": (asked) => ({
           id: "made",
           removed: false,
           title: asked.kind === "task" ? "Buy milk" : null,
+          print: "1",
+          entry: null,
         }),
       },
     });
@@ -250,7 +256,7 @@ for (const [how, close] of [
     await close(box);
     await box.waitFor({ state: "detached" });
     assert.equal(await focused(all), true);
-    assert.equal(asked(mine, "docs.update").length, 0);
+    assert.equal(asked(mine, "docs.removeEntries").length, 0);
   });
 }
 

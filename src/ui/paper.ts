@@ -11,7 +11,7 @@ export interface Pose {
 }
 
 /** The paper of a note: its colour, its size, its tilt and what holds it, always the same for one idea. */
-export function paper({ note: { heading }, nth, key }: Hung) {
+export function paper({ note: { heading, key }, nth }: Hung) {
   const shape = shapeOf(heading, nth);
   const kept = hueOf(heading);
   const nudge = shape.nudge * 6;

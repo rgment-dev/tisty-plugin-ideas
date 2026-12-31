@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame, Locator } from "playwright-core";
-import type { DocCard, DocRead, IdeaMark, MarkedIdea, TaskRead } from "tisty-api";
-import { eventually, refuses, tisty } from "../sdk/simulated.mjs";
+import type { IdeaMark } from "tisty-api";
+import { eventually, tisty } from "../sdk/simulated.mjs";
+import { doc, kept, type MarkedIdea, SHOWN } from "./kept.ts";
 
-export { eventually };
-
-export const SHOWN = "2026-01-01-sheet.md";
+export { doc, eventually, kept, SHOWN };
 export const BREAD = "2026-12-20 09:30 · teal";
 export const MILK = "2026-12-21 10:15 · coral";
 export const PAUSE_MS = 700;
@@ -32,69 +31,6 @@ export const mark = (heading: string, text: string, more: Partial<IdeaMark> = {}
     ...more,
   },
 });
-
-export const doc = (id: string, title: string, more: Partial<DocCard> = {}): DocCard =>
-  ({
-    id,
-    title,
-    pageOf: null,
-    changedAt: "2026-12-01T10:00:00Z",
-    locked: false,
-    archived: false,
-    ...more,
-  }) as DocCard;
-
-/** A Tisty with one sheet of ideas, which keeps what the plugin writes and says no to a stale print. */
-export function kept(text: string, marks: readonly MarkedIdea[] = []) {
-  const sheet = { text, marks: [...marks], turn: 0 };
-  const print = () => String(sheet.turn).padStart(64, "0");
-  const write = (next: string) => {
-    sheet.text = next;
-    sheet.turn += 1;
-    return { id: SHOWN, print: print() };
-  };
-  const without = (heading: string) =>
-    sheet.text
-      .split(/(?=> \[!IDEA\])/)
-      .filter((one) => !one.startsWith(`> [!IDEA] ${heading}\n`))
-      .join("");
-  return {
-    sheet,
-    write,
-    answers: {
-      "docs.get": (): DocRead => ({
-        id: SHOWN,
-        title: "Ideas",
-        kind: "ideas",
-        pageOf: null,
-        folder: null,
-        language: null,
-        tags: [],
-        createdAt: null,
-        changedAt: null,
-        archived: false,
-        flagged: false,
-        locked: false,
-        print: print(),
-        body: { text: sheet.text, cut: false },
-        next: null,
-        ideasFlagged: sheet.marks,
-      }),
-      "docs.update": (asked: { text: string; print: string }) =>
-        asked.print === print() ? write(asked.text) : refuses("changed")(),
-      "docs.moveEntry": ({ heading }: { heading: string }) => {
-        write(without(heading));
-        return { id: "made", removed: true, title: "Milk" };
-      },
-      "docs.unflag": ({ heading }: { heading: string }) => {
-        sheet.marks = sheet.marks.filter((one) => one.heading !== heading);
-        return { id: SHOWN, print: print() };
-      },
-      "docs.list": { items: [doc("trips", "Trips"), doc("home", "Home")], next: null },
-      "tasks.get": { id: "task", title: "Buy milk" } as TaskRead,
-    },
-  };
-}
 
 export async function opened(
   t: TestContext,

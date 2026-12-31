@@ -39,6 +39,9 @@ export const hueOf = (heading: string): number => {
   return said ? (HUES as readonly string[]).indexOf(said.toLowerCase()) : -1;
 };
 
+export const hueNamed = (heading: string): (typeof HUES)[number] | null =>
+  HUES[hueOf(heading)] ?? null;
+
 const hashed = (text: string): number => {
   let h = 0x811c9dc5;
   for (const letter of text) h = Math.imul(h ^ (letter.codePointAt(0) ?? 0), 0x01000193);

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { MarkedIdea } from "tisty-api";
-import { latestOf, type Named, stamped, type Tasks } from "../../src/core/marks.ts";
+import type { Marked } from "../../src/core/board.ts";
+import { latestOf, stamped } from "../../src/core/marks.ts";
 import { countSaid, markedBy, type Why, whyOf } from "../../src/ui/saying.ts";
 import { filled, wordsIn } from "../../src/words/index.ts";
 
 const words = wordsIn("en");
-const mark = (over: Partial<MarkedIdea["mark"]> = {}): MarkedIdea => ({
+const mark = (over: Partial<Marked["mark"]> = {}): Marked => ({
+  key: "k",
+  entry: { entry: "e", print: "p" },
   heading: "h",
   text: "t",
   mark: {
@@ -66,41 +68,35 @@ describe("an idea an assistant marked", () => {
   });
 
   it("says why, and names what it points to", () => {
-    const notes = [{ heading: "there", text: "Bread" }];
-    const docs = [{ id: "d1", title: "Trips" }] as never;
-    const [task, away, kept, asked] = ["1", "2", "3", "4"].map((one) => one.repeat(26));
-    const tasks: Tasks = new Map<string, Named>([
-      [task, { title: "Buy milk" }],
-      [away, "gone"],
-      [kept, "unread"],
-    ]);
+    const notes = [{ ...mark(), heading: "there", text: "Bread", mark: null }];
     const said = ({ before, to, after }: Why) => `${before}${to?.name ?? ""}${after}`;
-    const why = (over: Partial<MarkedIdea["mark"]>) =>
-      said(whyOf(mark(over), { notes, docs, tasks }, words));
+    const why = (over: Partial<Marked["mark"]>, readsTasks = true) =>
+      said(whyOf(mark(over), { notes, readsTasks }, words));
+    const to = (kind: "doc" | "task", title: string | null, gone = false) =>
+      ({ kind, id: "1", heading: null, gone, title }) as const;
+    const idea = (heading: string) =>
+      ({ kind: "doc", id: "sheet", heading, gone: false, title: null }) as const;
     assert.equal(why({ reason: "wrong" }), "Wrong");
-    const doc = (id: string, heading: string | null = null) =>
-      ({ kind: "doc", id, heading }) as const;
-    const a = (id: string) => ({ kind: "task", id, heading: null }) as const;
-    assert.equal(why({ reason: "duplicate", instead: doc("sheet", "there") }), "A copy of «Bread»");
-    assert.equal(why({ reason: "moved", instead: doc("d1") }), "Moved to «Trips»");
+    assert.equal(why({ reason: "duplicate", instead: idea("there") }), "A copy of «Bread»");
     assert.equal(
-      why({ reason: "superseded", instead: doc("d2") }),
+      why({ reason: "duplicate", instead: idea("not there") }),
+      "A copy of «something that no longer exists»",
+    );
+    assert.equal(why({ reason: "moved", instead: to("doc", "Trips") }), "Moved to «Trips»");
+    assert.equal(
+      why({ reason: "superseded", instead: to("doc", null, true) }),
       "Replaced by «something that no longer exists»",
     );
-    assert.equal(why({ reason: "moved", instead: a(task) }), "Moved to «Buy milk»");
+    assert.equal(why({ reason: "moved", instead: to("task", "Buy milk") }), "Moved to «Buy milk»");
     assert.equal(
-      why({ reason: "moved", instead: a(away) }),
+      why({ reason: "moved", instead: to("task", null, true) }),
       "Moved to «something that no longer exists»",
     );
-    assert.equal(why({ reason: "moved", instead: a(kept) }), "Moved to a task");
-    assert.equal(why({ reason: "duplicate", instead: a(kept) }), "A copy of a task");
-    assert.equal(why({ reason: "superseded", instead: a(kept) }), "Replaced by a task");
-    assert.equal(why({ reason: "moved", instead: a(asked) }), "Moved to «…»");
-    const unread = { notes, docs: null, tasks: null };
-    const early = (instead: MarkedIdea["mark"]["instead"]) =>
-      said(whyOf(mark({ reason: "moved", instead }), unread, words));
-    assert.equal(early(doc("d2")), "Moved to «…»");
-    assert.equal(early(a(task)), "Moved to a task");
+    // With no permission Tisty says it is gone, though it may be there.
+    const hidden = to("task", null, true);
+    assert.equal(why({ reason: "moved", instead: hidden }, false), "Moved to a task");
+    assert.equal(why({ reason: "duplicate", instead: hidden }, false), "A copy of a task");
+    assert.equal(why({ reason: "superseded", instead: hidden }, false), "Replaced by a task");
     assert.equal(why({ reason: null, via: "Robin" }), "Robin says this idea has had its day");
   });
 });

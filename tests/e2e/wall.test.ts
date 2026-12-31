@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { notesOf } from "../../src/core/board.ts";
 import { wordsIn } from "../../src/words/index.ts";
-import { eventually, idea, kept, mark, opened, wall } from "../ideas.ts";
+import { eventually, idea, kept, mark, opened, TO_END, wall } from "../ideas.ts";
+import { notesOf } from "../markdown.ts";
 
 const words = wordsIn("es");
 const HEADINGS = ["2026-12-18 09:30 · teal", "2026-12-19 09:30 · coral", "2026-12-20 09:30 · lime"];
@@ -30,7 +30,7 @@ test("a person jots an idea, orders the wall with the keyboard and clears one", 
     "it went down",
   );
   assert.equal(await boxes.nth(1).evaluate((one) => one === document.activeElement), true);
-  await boxes.nth(1).press("End");
+  await boxes.nth(1).press(TO_END);
   await boxes.nth(1).pressSequentially(" solo");
   assert.equal(await boxes.nth(1).inputValue(), "Café solo");
 
@@ -85,5 +85,4 @@ test("the ideas an assistant marked go together, once the person says so", async
   await dialog.getByRole("button", { name: drop }).click();
   await eventually(() => texts(ideas.sheet.text).join() === "Leche", "both are gone");
   await frame.locator(".bar").waitFor({ state: "detached" });
-  await eventually(() => ideas.sheet.marks.length === 0, "their marks go too");
 });

@@ -25,7 +25,7 @@ export function hanging(actions: Actions, changed: () => void) {
   };
 
   const drawn = each(
-    ({ one }: StickyView) => one.key,
+    ({ one }: StickyView) => one.note.key,
     ({ one }) => {
       const mine = sticky(one, onNote);
       return (view, shared: Shared) => {
@@ -52,10 +52,10 @@ export function hanging(actions: Actions, changed: () => void) {
     },
     /** Once they are on the page: they slide from where they were, and the one just added takes the cursor. */
     settle({ hung }: Wall, fresh: string | null) {
-      slide(list, hung.map((one) => one.key).join("|"));
+      slide(list, hung.map((one) => one.note.key).join("|"));
       if (fresh === focused) return;
       focused = fresh;
-      notes[hung.findIndex((one) => one.key === fresh)]?.focus();
+      notes[hung.findIndex((one) => one.note.key === fresh)]?.focus();
     },
   };
 }

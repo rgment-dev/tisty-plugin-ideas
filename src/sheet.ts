@@ -2,19 +2,18 @@ import type { SheetChangedArgs } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import { letterOf, modKey } from "../sdk/keys.ts";
 import type { To } from "./api/ideas.ts";
-import { dropMarked, unmarkAll } from "./api/marked.ts";
+import { listed } from "./api/listed.ts";
 import { openThere } from "./api/places.ts";
-import { pointed } from "./api/pointed.ts";
-import { type Keeper, keeping, type Sheet } from "./api/unsaved.ts";
-import { type Among, type Change, dropped, type Note, rewritten } from "./core/board.ts";
-import { born, carried, left, type Wall, wallOf } from "./core/wall.ts";
+import { type Keeper, keeping } from "./api/unsaved.ts";
+import { type Board, bornHeading, type Note } from "./core/board.ts";
+import { carried, type Wall, wallOf } from "./core/wall.ts";
 import { asFiled, asTask, KEPT_FOR_MS, notice } from "./ui/notice.ts";
 import { type Actions, openSheet, type Trouble } from "./ui/wall.ts";
 import { wordsIn } from "./words/index.ts";
 
 interface Page {
   sheet: SheetChangedArgs | undefined;
-  read: (Sheet & { readonly wall: Wall }) | null;
+  read: (Wall & Pick<Board, "isCut">) | null;
   trouble: Trouble | null;
   /** The key of the idea just added. */
   fresh: string | null;
@@ -42,12 +41,14 @@ export async function start(into: HTMLElement): Promise<void> {
   };
   const draw = () => {
     if (!page.sheet?.doc) return;
-    const { writable, today } = page.sheet;
-    const isWhole = page.read === null || page.read.doc.print !== null;
+    const { doc, title, writable, today } = page.sheet;
+    const isWhole = !page.read?.isCut;
     show({
       ...page,
-      ...points.known(),
+      ...docs.known(),
       sent: sent.now(),
+      doc,
+      title,
       reading: !writable || !isWhole,
       isTooLong: writable && !isWhole,
       today,
@@ -55,14 +56,13 @@ export async function start(into: HTMLElement): Promise<void> {
       language: document.documentElement.lang,
     });
   };
-  const points = pointed(draw);
+  const docs = listed(draw);
   const sent = notice(draw);
   const keep = keeping(
+    () => words().ideas,
     (next, isFirst) => {
       if (isFirst) page.trouble = null;
-      const wall = next.body === page.read?.body ? page.read.wall : wallOf(next.body);
-      page.read = { ...next, wall };
-      points.follow(next.doc.ideasFlagged, page.readsTasks);
+      page.read = { ...wallOf(next), isCut: next.isCut };
       draw();
     },
     (doing, why) => {
@@ -78,14 +78,20 @@ export async function start(into: HTMLElement): Promise<void> {
     },
   );
   const show = openSheet(into, {
-    ...actionsOf({ page, draw, points, sent, keep }),
-    retry: () => void keep.now()?.look(),
+    ...actionsOf({ page, draw, docs, sent, keep }),
+    retry: () => look(),
   });
+  let recovered: Keeper | undefined;
   const look = () => {
     if (!page.sheet?.doc) return;
-    const mine = keep.of(page.sheet.doc);
+    const { doc, writable } = page.sheet;
+    const mine = keep.of(doc);
     draw();
-    void mine.look();
+    void mine.look().then((isRead) => {
+      if (!isRead || !writable || recovered === mine) return;
+      recovered = mine;
+      void mine.recover();
+    });
   };
 
   // Heard before waiting for anything, since Tisty tells each change once.
@@ -116,16 +122,17 @@ export async function start(into: HTMLElement): Promise<void> {
 interface With {
   readonly page: Page;
   readonly draw: () => void;
-  readonly points: ReturnType<typeof pointed>;
+  readonly docs: ReturnType<typeof listed>;
   readonly sent: ReturnType<typeof notice>;
   readonly keep: ReturnType<typeof keeping>;
 }
 
-function actionsOf({ page, draw, points, sent, keep }: With): Omit<Actions, "retry"> {
-  const change = (made: Change | null) => {
-    if (!made) return;
+function actionsOf({ page, draw, docs, sent, keep }: With): Omit<Actions, "retry"> {
+  const change = (make: (mine: Keeper) => void) => {
+    const mine = keep.now();
+    if (!mine) return;
     page.trouble = null;
-    keep.now()?.change(made);
+    make(mine);
   };
   const run = async (work: (mine: Keeper) => Promise<void>) => {
     const mine = keep.now();
@@ -138,8 +145,7 @@ function actionsOf({ page, draw, points, sent, keep }: With): Omit<Actions, "ret
       draw();
     });
   };
-  const drop = (notes: readonly Note[], among?: Among) =>
-    void run((mine) => dropMarked(mine, notes, among));
+  const drop = (notes: readonly Note[]) => change((mine) => mine.drop(notes));
   const carry = (note: Note, to: To, where = "") =>
     void run(async (mine) => {
       const made = await mine.move(note, to).catch((why: unknown) => {
@@ -156,26 +162,32 @@ function actionsOf({ page, draw, points, sent, keep }: With): Omit<Actions, "ret
   return {
     add() {
       if (!page.read) return;
-      const { key, change: made } = born(page.read.body, page.read.wall.notes);
-      page.fresh = key;
-      change(made);
+      const heading = bornHeading(page.read.notes, new Date());
+      change((mine) => {
+        page.fresh = mine.add(heading).key;
+        draw();
+      });
     },
-    move: (from, to) => change(page.read && carried(page.read.wall.hung, from, to)),
-    write: ({ note, among }, text) => change(rewritten(note, text, among)),
-    leave(one, text) {
-      const isNew = page.fresh === one.key;
+    move(from, to) {
+      const taken = page.read && carried(page.read.hung, from, to);
+      if (taken) change((mine) => mine.place(taken.note, taken.before));
+    },
+    write: ({ note }, text) => change((mine) => mine.write(note, text)),
+    leave({ note }, text) {
+      const isNew = page.fresh === note.key;
       page.fresh = null;
-      change(left(one, text, isNew));
+      if (isNew && !text) drop([note]);
+      else if (text !== note.text) change((mine) => mine.write(note, text));
     },
-    drop: ({ note, among }) => change(dropped(note, among)),
+    drop: ({ note }) => drop([note]),
     toTask: (note) => carry(note, { kind: "task" }),
     toToday: (note) => carry(note, { kind: "diary" }, words().today),
     toDay: (note, day) => carry(note, { kind: "diary", to: day }, dayNamed(day)),
     toDoc: (note, { id }, title) => carry(note, { kind: "doc", to: id }, title),
-    dropMarked: ({ note, among }) => drop([note], among),
-    dropAllMarked: (notes) => drop(notes),
-    unmark: (notes) => void run((mine) => unmarkAll(mine, notes)),
-    wantsDocs: points.wantDocs,
+    dropMarked: ({ note }) => drop([note]),
+    dropAllMarked: drop,
+    unmark: (notes) => void run((mine) => mine.unmark(notes)),
+    wantsDocs: docs.want,
     open: openThere,
   };
 }
