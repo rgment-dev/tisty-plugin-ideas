@@ -354,6 +354,53 @@ test("a new idea Tisty could not take yet is held to be asked for, and goes in o
   assert.equal(ideas.sheet.text.split("> Eggs\n").length, 2);
 });
 
+test("an idea Tisty refuses keeps no other from being written", async (t) => {
+  const ideas = kept(TWO);
+  const { frame, boxes, tool, trouble } = await opened(t, ideas, {
+    answers: { "drafts.save": refuses("invalid") },
+  });
+  await boxes.nth(1).waitFor();
+  await boxes.nth(0).fill("Milky");
+  await trouble.waitFor();
+  await frame.getByRole("button", { name: words.add }).click();
+  await boxes.nth(2).waitFor();
+  await boxes.nth(0).fill("Eggs");
+  await eventually(() => ideas.sheet.text.includes("> Eggs\n"), "the new one is written");
+  await tool(2, words.drop).click({ force: true });
+  await eventually(() => !ideas.sheet.text.includes("> Bread\n"), "the other is removed");
+  await reads(frame, ["Eggs", "Milky"]);
+  assert.ok(ideas.sheet.text.includes("> Milk\n"));
+});
+
+test("an idea that comes back hangs apart from what was typed in it meanwhile", async (t) => {
+  const ideas = kept(TWO);
+  const bread = ideas.nameOf("Bread");
+  let isGone = false;
+  const { frame, boxes, changed } = await opened(t, ideas, {
+    answers: {
+      "docs.listEntries": () => {
+        const all = ideas.answers["docs.listEntries"]();
+        return isGone ? { ...all, items: all.items.filter(({ entry }) => entry !== bread) } : all;
+      },
+    },
+  });
+  await boxes.nth(1).waitFor();
+  const clock = await stopped(frame);
+  await typed(boxes.nth(1), "s");
+  isGone = true;
+  await changed();
+  await clock.runFor(PAUSE_MS);
+  await eventually(() => ideas.sheet.text.includes("> Breads\n"), "what was typed is an idea");
+  isGone = false;
+  await changed();
+  await reads(frame, ["Breads", "Milk", "Bread"]);
+  await boxes.nth(0).fill("Rye");
+  await clock.runFor(PAUSE_MS);
+  await eventually(() => ideas.sheet.text.includes("> Rye\n"), "it is written");
+  await reads(frame, ["Rye", "Milk", "Bread"]);
+  assert.ok(ideas.sheet.text.includes("> Bread\n"));
+});
+
 test("a new idea another window put on the sheet meanwhile is not added again", async (t) => {
   const ideas = kept(TWO);
   let isBusy = true;
@@ -372,6 +419,25 @@ test("a new idea another window put on the sheet meanwhile is not added again", 
   await boxes.nth(0).press("Control+s");
   await nap(PAUSE_MS + 200);
   await reads(frame, ["Eggs", "Milk", "Bread"]);
+  assert.equal(asked(mine, "docs.addEntry").length, 1);
+});
+
+test("a new idea Tisty takes with no name and other words is added once", async (t) => {
+  const ideas = kept(TWO);
+  const { mine, frame, boxes } = await opened(t, ideas, {
+    answers: {
+      "docs.addEntry": (asks) => ({
+        ...ideas.answers["docs.addEntry"]({ ...asks, text: "Eggs." }),
+        entry: null,
+      }),
+    },
+  });
+  await boxes.nth(1).waitFor();
+  await frame.getByRole("button", { name: words.add }).click();
+  await boxes.nth(2).waitFor();
+  await boxes.nth(0).fill("Eggs");
+  await nap(PAUSE_MS + 200);
+  await reads(frame, ["Eggs.", "Milk", "Bread"]);
   assert.equal(asked(mine, "docs.addEntry").length, 1);
 });
 

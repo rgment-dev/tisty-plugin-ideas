@@ -1,4 +1,4 @@
-import type { DraftFor, EntryMoved, EntryNow } from "tisty-api";
+import type { DraftCard, DraftFor, EntryMoved, EntryNow } from "tisty-api";
 import { call, Refused } from "../../sdk/bridge.ts";
 import { type Draft, draftFor, saveDraft } from "../../sdk/draft.ts";
 import { type Board, boardOf, type Note, placed } from "../core/board.ts";
@@ -32,7 +32,7 @@ export interface Keeper {
   look(): Promise<boolean>;
   /** Puts on the sheet the words that a page that went left with Tisty, and that did not go in by themselves. */
   recover(): Promise<boolean>;
-  /** Null when what waited could not be written, so the idea did not go. */
+  /** Null when its own words could not be written, so the idea did not go. */
   move(note: Note, to: To): Promise<EntryMoved | null>;
 }
 
@@ -136,7 +136,10 @@ export function keeper(
         const was = there(key);
         typed.delete(key);
         void letGo(key);
-        if (was && text) beside(was, key, text);
+        if (!was || !text) continue;
+        // It may come back, and by then its key is the one of these words.
+        if (was.entry) keys.set(was.entry.entry, newKey());
+        beside(was, key, text);
       }
     }
     sheet = next;
@@ -174,7 +177,14 @@ export function keeper(
     sent.set(note.key, text);
     try {
       const entry = await addTo(id, text, hueNamed(note.heading));
-      if (!entry) return await read();
+      if (!entry) {
+        await read();
+        if (!fresh.includes(note)) return;
+        // It is there all the same, with its words put in another way.
+        if (typed.get(note.key)?.text === text) lands(note.key, text);
+        else sent.delete(note.key);
+        return show();
+      }
       keys.set(entry.entry, note.key);
       puts(note.key, note, entry, text);
     } catch (why) {
@@ -230,19 +240,27 @@ export function keeper(
   };
   const write = async () => {
     const had = waits();
-    while (waits()) {
-      for (const key of [...typed.keys()]) await surely(() => save(key));
-      for (const deed of deeds) {
+    // What could not be written keeps nothing else from it, and is not tried again this time.
+    const stuck = new Map<string | Deed, unknown>();
+    const next = () => ({
+      words: [...typed.keys()].filter((key) => !stuck.has(key)),
+      asked: deeds.filter((deed) => !stuck.has(deed)),
+    });
+    for (let now = next(); now.words.length + now.asked.length > 0; now = next()) {
+      for (const key of now.words)
+        await surely(() => save(key)).catch((why: unknown) => stuck.set(key, why));
+      for (const deed of now.asked) {
         try {
           await surely(() => deed.send());
+          deeds = deeds.filter((one) => one !== deed);
         } catch (why) {
+          stuck.set(deed, why);
           // One that Tisty will not do is as if it was not asked, and the sheet is seen as it is.
           if (!mayYet(why)) undo(deed);
-          throw why;
         }
-        deeds = deeds.filter((one) => one !== deed);
       }
     }
+    for (const why of stuck.values()) throw why;
     // All of it is written by now, whether it can be read again or not.
     if (had) await read().catch((why: unknown) => ended("read", why));
   };
@@ -281,18 +299,34 @@ export function keeper(
         throw why;
       },
     );
-  const recovered = async () => {
-    const { items } = await call("drafts.get", {});
-    const isHere = ({ kind, of }: DraftFor) => kind === "ideas" || (of && "doc" in of && of.doc === id);
-    const left = items.filter(({ at, to }) => isHere(to) && Date.now() - Date.parse(at) > LEFT_MS);
-    for (const { draft, text, to } of left) {
-      if (to.of && (await wentIn(draft))) continue;
-      const isThere = boardOf(await readSheet(id)).notes.some((one) => one.text === text.trim());
-      if (text.trim() && !isThere) await addTo(id, text, null);
-      await call("drafts.drop", { draft });
-    }
-    if (left.length > 0) await read();
+  const later = (among?: ReadonlySet<string>, wait = LEFT_MS) =>
+    setTimeout(() => void inTurn("write", () => recovered(among)), wait);
+  const recover = async ({ draft, text, to }: DraftCard) => {
+    if (to.of && (await wentIn(draft))) return;
+    const isThere = boardOf(await readSheet(id)).notes.some((one) => one.text === text.trim());
+    if (text.trim() && !isThere) await addTo(id, text, null);
+    await call("drafts.drop", { draft });
   };
+  /** `among` names those that were too recent the last time, as this page may hold others by now. */
+  async function recovered(among?: ReadonlySet<string>) {
+    const { items } = await call("drafts.get", {}).catch((why: unknown) => {
+      if (mayYet(why)) later(among);
+      throw why;
+    });
+    const isHere = ({ kind, of }: DraftFor) => kind === "ideas" || (of && "doc" in of && of.doc === id);
+    const here = items.filter(({ draft, to }) => isHere(to) && (!among || among.has(draft)));
+    const waitOf = ({ at }: DraftCard) => Date.parse(at) + LEFT_MS - Date.now();
+    const recent = here.filter((one) => waitOf(one) > 0);
+    const left = here.filter((one) => !recent.includes(one));
+    if (recent.length > 0) {
+      const among = new Set(recent.map(({ draft }) => draft));
+      later(among, Math.max(...recent.map(waitOf), PAUSE_MS));
+    }
+    const failed: unknown[] = [];
+    for (const one of left) await recover(one).catch((why: unknown) => failed.push(why));
+    if (left.length > 0) await read();
+    if (failed.length > 0) throw failed[0];
+  }
   const does = (deed: Deed) => {
     deeds = [...deeds, deed];
     show();
@@ -347,12 +381,22 @@ export function keeper(
       });
     },
     async unmark(notes) {
-      if (!(await flush())) return;
-      for (const { key } of notes) {
-        const entry = there(key)?.entry;
-        if (entry) await unmark(id, entry);
-      }
+      await flush();
+      const failed: unknown[] = [];
+      const each = async () => {
+        for (const { key } of notes) {
+          const work = async () => {
+            const entry = there(key)?.entry;
+            // One whose words still wait is left as it is, since they were written over what it says.
+            if (entry && !typed.has(key)) await unmark(id, entry);
+          };
+          await surely(work).catch((why: unknown) => failed.push(why));
+        }
+      };
+      working = working.then(each);
+      await working;
       await look();
+      if (failed.length > 0) throw failed[0];
     },
     place({ key }, before) {
       const seen = (all: readonly Note[]) => placed(all, key, before?.key ?? null);
@@ -367,9 +411,10 @@ export function keeper(
     },
     flush,
     look,
-    recover: () => inTurn("write", recovered),
+    recover: () => inTurn("write", () => recovered()),
     async move({ key }, to) {
-      if (!(await flush())) return null;
+      await flush();
+      if (typed.has(key)) return null;
       const entry = there(key)?.entry;
       if (!entry) throw new Refused("missing");
       const made = await moveIdea(id, entry, to);

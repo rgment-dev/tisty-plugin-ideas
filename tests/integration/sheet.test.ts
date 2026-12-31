@@ -411,6 +411,16 @@ test("words held just now are left alone", async (t) => {
   assert.deepEqual(ideas.held(), ["Rye bread"]);
 });
 
+test("words held just now are put on the sheet once nobody writes them any more", async (t) => {
+  const ideas = kept(TWO);
+  left(ideas, "Rye bread", "Bread", 58_000);
+  const { mine, frame } = await opened(t, ideas);
+  await eventually(() => asked(mine, "drafts.get").length === 1, "what is held is looked at");
+  assert.equal(asked(mine, "drafts.save").length, 0);
+  await reads(frame, ["Milk", "Rye bread"]);
+  assert.deepEqual(ideas.held(), []);
+});
+
 test("nothing held is asked for when the sheet may not be written", async (t) => {
   const ideas = kept(TWO);
   left(ideas, "Rye bread", "Bread");
@@ -418,6 +428,28 @@ test("nothing held is asked for when the sheet may not be written", async (t) =>
   await reads(frame, ["Milk", "Bread"]);
   await nap();
   assert.equal(asked(mine, "drafts.get").length, 0);
+});
+
+test("one of those left that Tisty refuses keeps no other from the sheet", async (t) => {
+  const ideas = kept(TWO);
+  left(ideas, "Rye bread", "Bread");
+  ideas.hold({
+    draft: "new",
+    to: { kind: "ideas", title: "Ideas" },
+    text: "Eggs",
+    print: "Eggs",
+    at: new Date(Date.now() - AGO).toISOString(),
+    state: "same",
+    whenClosed: "keep",
+    whole: false,
+    base: "",
+  });
+  const { frame, trouble } = await opened(t, ideas, {
+    answers: { "drafts.save": refuses("invalid") },
+  });
+  await reads(frame, ["Eggs", "Milk", "Bread"]);
+  await trouble.waitFor();
+  assert.deepEqual(ideas.held(), ["Rye bread"]);
 });
 
 test("a new idea a page left waiting is put on the sheet, and not when it got there", async (t) => {

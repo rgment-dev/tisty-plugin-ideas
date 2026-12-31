@@ -117,6 +117,21 @@ test("keep the mark of an idea that could not be deleted", async (t) => {
   assert.equal(ideas.sheet.marks.length, 1);
 });
 
+test("lose the mark all the same when one of them is refused", async (t) => {
+  const ideas = kept(TWO, [mark(MILK, "Milk"), mark(BREAD, "Bread")]);
+  const milk = ideas.nameOf("Milk");
+  const { mine, frame, trouble } = await opened(t, ideas, {
+    answers: {
+      "docs.updateEntry": (asks) =>
+        asks.entry === milk ? refuses("busy")() : ideas.answers["docs.updateEntry"](asks),
+    },
+  });
+  await frame.locator(".bar").getByRole("button", { name: "Unmark all 2" }).click();
+  await trouble.waitFor();
+  await frame.locator(".bar").getByText("Robin says one idea").waitFor();
+  assert.equal(asked(mine, "docs.updateEntry").length, 2);
+});
+
 test("go with no question however many they are, as many at once as Tisty takes", async (t) => {
   const many = Array.from({ length: 51 }, (_, at) => ({
     heading: `2026-12-20 09:${String(at).padStart(2, "0")} · teal`,
