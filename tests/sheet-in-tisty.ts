@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import { args, asked, eventually, kept, nap, opened, SHOWN } from "./ideas.ts";
+import { eventually, kept, nap, opened, SHOWN } from "./ideas.ts";
 
 /**
  * A page of ideas over a sheet Tisty keeps. This is the only file that knows with which calls a sheet is
@@ -10,17 +10,15 @@ export async function sheetInTisty(t: TestContext, text: string) {
   const ideas = kept(text);
   const page = await opened(t, ideas);
   const { mine, frame, changed } = page;
-  const held = () => {
-    const last = args(mine, "sheet.hold").at(-1) as { text: string | null } | undefined;
-    // Tisty lets go of what it held once the sheet says it.
-    return last && last.text !== ideas.sheet.text ? last.text : null;
-  };
+  const WRITES = ["docs.addEntry", "docs.updateEntry", "docs.removeEntries", "docs.moveEntry", "drafts.save"];
+  const held = () => ideas.held();
   return {
     ...page,
     text: () => ideas.sheet.text,
     /** How many times something was written on the sheet. */
-    writes: () => asked(mine, "docs.update").filter(({ refused }) => refused === null).length,
-    /** The words Tisty still has if this page went now, or null when all of them are on the sheet. */
+    writes: () =>
+      mine.calls.filter(({ method, refused }) => WRITES.includes(method) && refused === null).length,
+    /** The words Tisty still has if this page went now, none when all of them are on the sheet. */
     held,
     /** Someone else leaves the sheet saying this, and Tisty tells every window. */
     async elsewhere(next: string, windows: readonly Frame[] = [frame]) {
@@ -37,7 +35,7 @@ export async function sheetInTisty(t: TestContext, text: string) {
     /** Waits until nothing typed is left to be written. */
     async settled() {
       await nap();
-      await eventually(() => held() === null, "all of it is on the sheet");
+      await eventually(() => held().length === 0, "all of it is on the sheet");
     },
   };
 

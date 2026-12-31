@@ -26,5 +26,5 @@ test("the plugin asks for nothing it did not ask for before", () => {
 
 test("only the wall, and reading and writing what hangs on it, cannot be taken from it", () => {
   const needed = permissions.flatMap(({ id, required }) => (required ? [id] : []));
-  assert.deepEqual(needed, ["ui.sheets-others", "docs.read", "docs.write", "docs.write"]);
+  assert.deepEqual(needed, ["ui.sheets-others", "docs.read", "docs.write"]);
 });

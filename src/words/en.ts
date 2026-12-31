@@ -39,7 +39,6 @@ export const en = {
   dropAll: "Delete all {{n}}",
   unmark: "Remove the mark",
   unmarkAll: "Unmark all {{n}}",
-  sure: "Delete these {{n}} ideas? They leave the sheet for good.",
   cancel: "Cancel",
   wrong: "Wrong",
   obsolete: "Out of date",

@@ -20,9 +20,9 @@ test("what two windows type in one idea is all on the sheet", async (t) => {
   const other = await page.anotherWindow();
   await page.boxes.nth(2).waitFor();
   await other.boxes.nth(2).waitFor();
-  await page.boxes.nth(2).press("End");
+  await page.boxes.nth(2).press(TO_END);
   await page.boxes.nth(2).pressSequentially(" and butter");
-  await other.boxes.nth(2).press("End");
+  await other.boxes.nth(2).press(TO_END);
   await other.boxes.nth(2).pressSequentially(" with jam");
   await outside(page.frame);
   await outside(other.frame);
@@ -59,9 +59,9 @@ for (const [what, theirs] of [
   ["took out", null],
 ] as const) {
   test(`what is typed in an idea someone else ${what} meanwhile is not lost`, async (t) => {
-      const page = await sheetInTisty(t, whole(PLAIN));
+    const page = await sheetInTisty(t, whole(PLAIN));
     await page.boxes.nth(2).waitFor();
-    await page.boxes.nth(2).press("End");
+    await page.boxes.nth(2).press(TO_END);
     await page.boxes.nth(2).pressSequentially(" and butter");
     const [first = "", ...rest] = PLAIN.ideas;
     const changed = theirs === null ? [] : [first.replace("Bread", theirs)];
@@ -75,9 +75,9 @@ for (const [what, theirs] of [
 
 test("a page that goes halfway through a word leaves it with Tisty", async (t) => {
   const page = await sheetInTisty(t, whole(PLAIN));
-  await page.boxes.nth(2).press("End");
+  await page.boxes.nth(2).press(TO_END);
   await page.boxes.nth(2).pressSequentially(" and bu");
-  await eventually(() => page.held()?.includes("Bread and bu") === true, "it is held");
+  await eventually(() => page.held().some((said) => said.includes("Bread and bu")), "it is held");
   await page.frame.page().close();
-  assert.ok((page.held() ?? page.text()).includes("Bread and bu"));
+  assert.ok([...page.held(), page.text()].some((said) => said.includes("Bread and bu")));
 });

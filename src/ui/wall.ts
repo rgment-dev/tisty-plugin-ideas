@@ -1,7 +1,6 @@
-import type { DocRead } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
-import type { Note } from "../core/board.ts";
-import { type Known, markOf } from "../core/marks.ts";
+import { isMarked, type Marked, type Note } from "../core/board.ts";
+import type { Known } from "../core/marks.ts";
 import type { Hung, Wall } from "../core/wall.ts";
 import { marksBar } from "./bar.ts";
 import { button } from "./dom.ts";
@@ -20,17 +19,22 @@ export interface Trouble {
 
 export interface SheetView extends Shared, Docs {
   /** Null until it is read for the first time. */
-  readonly read: { readonly doc: DocRead; readonly wall: Wall } | null;
+  readonly read: Wall | null;
+  /** The document on screen, and what it is called. */
+  readonly doc: string;
+  readonly title: string | null;
   /** What was read before stays under it. */
   readonly trouble: Trouble | null;
   readonly sent: Sent | null;
-  /** So long that it can only be read here, though it may be written. */
+  /** Whether an idea is so long that it can only be read here, though the sheet may be written. */
   readonly isTooLong: boolean;
   /** Whether it may open what an idea points to, or where one went. */
   readonly opens: boolean;
+  /** Whether an idea may go to a day of the diary. */
+  readonly writesDiary: boolean;
   /** Whether the quick capture has its mode. */
   readonly captures: boolean;
-  readonly tasks: Known["tasks"];
+  readonly readsTasks: Known["readsTasks"];
   /** The day it is, as 2026-12-21. */
   readonly today: string;
   /** The key of the one just added, which takes the cursor. */
@@ -43,22 +47,20 @@ export interface Actions extends OnOne, Answers {
   add(): void;
   move(from: number, to: number): void;
   toTask(note: Note): void;
+  dropAllMarked(notes: readonly Note[]): void;
   unmark(notes: readonly Note[]): void;
 }
 
-const marksIn = (view: SheetView) => view.read?.doc.ideasFlagged ?? [];
-const markedIn = (view: SheetView): readonly Note[] =>
-  (view.read?.wall.notes ?? []).filter((note) => markOf(marksIn(view), note));
+const markedIn = (view: SheetView): readonly Marked[] => view.read?.notes.filter(isMarked) ?? [];
 
 function markOn({ note }: Hung, view: SheetView): Mark | null {
-  const mark = markOf(marksIn(view), note);
-  if (!mark) return null;
-  const { docs, tasks, words } = view;
-  const why = whyOf(mark, { notes: view.read?.wall.notes ?? [], docs, tasks }, words);
+  if (!isMarked(note)) return null;
+  const { readsTasks, words } = view;
+  const why = whyOf(note, { notes: view.read?.notes ?? [], readsTasks }, words);
   return {
-    by: markedBy(mark.mark, words),
+    by: markedBy(note.mark, words),
     why: view.opens ? why : unopened(why),
-    said: mark.mark.said,
+    said: note.mark.said,
   };
 }
 
@@ -75,7 +77,7 @@ function readSheet(actions: Actions, again: () => void) {
   const wall = hanging(
     {
       ...actions,
-      file: ({ note }) => over.file(note, view?.read?.doc.id ?? "", view?.today ?? ""),
+      file: ({ note }) => over.file(note, view?.doc ?? "", view?.writesDiary ? view.today : null),
       toTask: ({ note }) => actions.toTask(note),
       unmark: ({ note }) => actions.unmark([note]),
     },
@@ -83,33 +85,30 @@ function readSheet(actions: Actions, again: () => void) {
   );
   const bar = marksBar({
     unmark: () => actions.unmark(marked()),
-    drop: () => (marked().length === 1 ? actions.dropAllMarked(marked()) : over.dropAll()),
+    drop: () => actions.dropAllMarked(marked()),
   });
 
   return {
-    drawn(now: SheetView, read: NonNullable<SheetView["read"]>, said: readonly (Element | null)[]) {
+    drawn(now: SheetView, read: Wall, said: readonly (Element | null)[]) {
       view = now;
       const { words, reading } = now;
       const gone = markedIn(now);
-      say(title, read.doc.title || words.ideas);
+      say(title, now.title || words.ideas);
       say(add, words.add);
       place(header, [title, reading ? null : add]);
-      say(intro, read.wall.intro);
+      say(intro, read.intro);
       say(none, now.captures ? words.none : words.noneYet);
       say(tooLong, words.tooLong);
-      if (gone.length > 0) {
-        const waiting = marksIn(now).filter((one) => gone.some((note) => markOf([one], note)));
-        bar.update(waiting, gone.length, now);
-      }
-      wall.update(read.wall, (one) => markOn(one, now), now);
-      over.update(now, gone, words);
+      if (gone.length > 0) bar.update(gone, now);
+      wall.update(read, (one) => markOn(one, now), now);
+      over.update(now, words);
       return [
         header,
         ...said,
         now.isTooLong ? tooLong : null,
         gone.length > 0 ? bar.bar : null,
-        read.wall.intro ? intro : null,
-        read.wall.notes.length === 0 ? none : wall.list,
+        read.intro ? intro : null,
+        read.notes.length === 0 ? none : wall.list,
         ...over.boxes(),
       ];
     },
@@ -141,7 +140,7 @@ export function openSheet(into: Element, actions: Actions): (view: SheetView) =>
     if (read) place(main, sheet.drawn(now, read, [sent ? notice.line : null, told]));
     else place(main, [told ?? loading]);
     if (!main.isConnected) into.append(main);
-    if (read) sheet.settle(read.wall, now.fresh);
+    if (read) sheet.settle(read, now.fresh);
   }
   return draw;
 }

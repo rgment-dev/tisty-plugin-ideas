@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
-import type { DocCard, DocRead } from "tisty-api";
+import type { DocListed, DocsListArgs } from "tisty-api";
 import { type Answers, lookIn, refuses, tisty } from "../../sdk/simulated.mjs";
-import { notesOf } from "../../src/core/board.ts";
 import {
   args,
   asked,
@@ -23,7 +22,7 @@ const TEA = "2026-12-22 08:00 · pink";
 const MORE = wall(idea(BREAD, "Bread"), idea(MILK, "Milk"), idea(TEA, "Tea"));
 const CHANGED = { kind: "docs", items: [], more: true } as const;
 
-const sheetCard = (id: string, more: Partial<DocCard> = {}) =>
+const sheetCard = (id: string, more: Partial<DocListed> & { kind?: string } = {}) =>
   doc(id, "Ideas", { kind: "ideas", ...more });
 const LISTED = [
   doc("trips", "Trips", { kind: "doc" }),
@@ -31,7 +30,14 @@ const LISTED = [
   sheetCard("page.md", { pageOf: "trips" }),
   sheetCard(SHOWN),
 ];
-const listed = (items: readonly DocCard[]) => ({ items, next: null });
+const listed =
+  (items: readonly DocListed[]) =>
+  ({ every }: DocsListArgs) => ({
+    items: items.filter((one) => !every?.kinds || every.kinds.includes((one as { kind?: string }).kind ?? "")),
+    next: null,
+    apart: [],
+  });
+const EVERY = { every: { kinds: ["ideas"] } };
 const row = (count: number, countLabel: string | null) => ({
   items: [{ kind: "row", id: "ideas", count, countLabel }],
 });
@@ -76,10 +82,11 @@ test("ui.setItems answered: opening counts the sheet that is no page nor archive
   const { mine } = await started(t);
 
   await said(mine, 2);
-  assert.deepEqual(args(mine, "docs.get"), [{ id: SHOWN }]);
+  assert.deepEqual(args(mine, "docs.list"), [EVERY]);
+  assert.deepEqual(args(mine, "docs.listEntries"), [{ id: SHOWN }]);
 });
 
-test("a change with one idea more says the new number, without listing again", async (t) => {
+test("a change with one idea more says the new number", async (t) => {
   const { ideas, mine, changed } = await started(t);
   await said(mine, 2);
 
@@ -87,7 +94,6 @@ test("a change with one idea more says the new number, without listing again", a
   await changed();
 
   await said(mine, 2, 3);
-  assert.equal(asked(mine, "docs.list").length, 1);
 });
 
 test("a change that leaves the number as it was says nothing", async (t) => {
@@ -95,28 +101,25 @@ test("a change that leaves the number as it was says nothing", async (t) => {
   await said(mine, 2);
 
   await changed();
-  await times(mine, "docs.get", 2);
+  await times(mine, "docs.listEntries", 2);
   await nap();
 
   await said(mine, 2);
-  assert.equal(asked(mine, "docs.list").length, 1);
 });
 
-for (const [how, gone] of [
-  ["is missing", () => refuses("missing")()],
-  ["comes archived", (read: DocRead) => ({ ...read, archived: true })],
+for (const [how, before] of [
+  ["is gone", []],
+  ["comes archived", [sheetCard(SHOWN, { archived: true })]],
 ] as const) {
   test(`the sheet is looked for again when it ${how}`, async (t) => {
     const ideas = kept(TWO);
     const next = kept(MORE);
     let isGone = false;
     const { mine, changed } = await started(t, {
-      "docs.list": () => listed([sheetCard(isGone ? NEXT : SHOWN)]),
-      "docs.get": ({ id }) => {
-        if (id === NEXT) return { ...next.answers["docs.get"](), id };
-        const read = ideas.answers["docs.get"]();
-        return isGone ? gone(read) : read;
-      },
+      "docs.list": (asked) =>
+        listed(isGone ? [...before, sheetCard(NEXT)] : [sheetCard(SHOWN)])(asked),
+      "docs.listEntries": ({ id }) =>
+        (id === NEXT ? next : ideas).answers["docs.listEntries"](),
     });
     await said(mine, 2);
 
@@ -124,7 +127,7 @@ for (const [how, gone] of [
     await changed();
 
     await said(mine, 2, 3);
-    assert.equal(asked(mine, "docs.list").length, 2);
+    assert.deepEqual(args(mine, "docs.listEntries"), [{ id: SHOWN }, { id: NEXT }]);
   });
 }
 
@@ -133,7 +136,7 @@ test("with no sheet of ideas, none wait", async (t) => {
   const { mine } = await started(t, { "docs.list": others });
 
   await said(mine, 0);
-  assert.equal(asked(mine, "docs.get").length, 0);
+  assert.equal(asked(mine, "docs.listEntries").length, 0);
 });
 
 test("one idea waiting is said in the singular", async (t) => {
@@ -173,24 +176,16 @@ test("a new language says the words again at once, with the same number", async 
 });
 
 test("a sheet read in two parts has the ideas of both counted", async (t) => {
-  const read = kept(TWO).answers["docs.get"]();
+  const read = kept(TWO).answers["docs.listEntries"]();
   const { mine } = await started(t, {
-    "docs.get": (one) =>
+    "docs.listEntries": (one) =>
       "after" in one
-        ? { ...read, body: { text: idea(MILK, "Milk"), cut: false } }
-        : { ...read, body: { text: `${wall(idea(BREAD, "Bread"))}\n`, cut: true }, next: "1" },
+        ? { ...read, items: read.items.slice(1) }
+        : { ...read, items: read.items.slice(0, 1), next: "1" },
   });
 
   await said(mine, 2);
-  assert.deepEqual(args(mine, "docs.get"), [{ id: SHOWN }, { id: SHOWN, after: "1" }]);
-});
-
-test("an idea fenced or quoted as code is not counted", async (t) => {
-  const text = `${TWO}\n\`\`\`\n> [!IDEA] fenced\n\`\`\`\n\n> \`\`\`\n> [!IDEA] quoted\n> \`\`\`\n`;
-  const { mine } = await started(t, {}, [], text);
-
-  await said(mine, notesOf(text).length);
-  assert.equal(notesOf(text).length, 2);
+  assert.deepEqual(args(mine, "docs.listEntries"), [{ id: SHOWN }, { id: SHOWN, after: "1" }]);
 });
 
 test("events.hear denied: nothing is counted, and a capture is still kept", async (t) => {
@@ -200,7 +195,7 @@ test("events.hear denied: nothing is counted, and a capture is still kept", asyn
   assert.equal((await mine.ask(page, "look.changed", lookIn("fr"))).ok, true);
   await nap();
 
-  for (const method of ["docs.list", "docs.get", "ui.setItems"] as const)
+  for (const method of ["docs.list", "docs.listEntries", "ui.setItems"] as const)
     assert.equal(asked(mine, method).length, 0, method);
 });
 
@@ -231,13 +226,14 @@ test("docs.list denied: no number is said, and a capture is still kept", async (
 });
 
 for (const why of ["denied", "behind"] as const) {
-  test(`docs.get ${why}: no number until a later change reads, and a capture is kept`, async (t) => {
+  test(`docs.listEntries ${why}: no number until a later change reads, and a capture is kept`, async (t) => {
     const ideas = kept(TWO);
     let isShut = true;
     const { mine, changed, captured } = await started(t, {
-      "docs.get": () => (isShut ? refuses(why)() : ideas.answers["docs.get"]()),
+      "docs.listEntries": () =>
+        isShut ? refuses(why)() : ideas.answers["docs.listEntries"](),
     });
-    await times(mine, "docs.get", 1);
+    await times(mine, "docs.listEntries", 1);
     assert.equal((await captured()).ok, true);
     await nap();
     assert.equal(asked(mine, "ui.setItems").length, 0);

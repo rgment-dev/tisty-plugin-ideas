@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { DocsListEntriesArgs } from "tisty-api";
 import { lookIn, refuses } from "../../sdk/simulated.mjs";
 import { wordsIn } from "../../src/words/index.ts";
 import {
@@ -16,6 +17,7 @@ import {
   opened,
   PAUSE_MS,
   reads,
+  SHOWN,
   stopped,
   TWO,
   wall,
@@ -69,30 +71,39 @@ test("the second of two that say the same is the only one removed when both are 
   const { mine, frame, notes } = await opened(t, ideas);
   await notes.nth(0).getByRole("button", { name: words.dropIt }).click();
   const left = wall(TWIN, idea(MILK, "Milk"));
-  await eventually(() => asked(mine, "docs.unflag").length === 1, "it is unmarked");
-  await frame.locator(".bar").waitFor({ state: "detached" });
-  assert.equal(ideas.sheet.text, left);
+  await eventually(() => ideas.sheet.text === left, "the second one is gone");
+  await reads(frame, ["Milk", "Twin"]);
+  await frame.locator(".bar").getByText("says one idea").waitFor();
+  assert.equal(asked(mine, "docs.removeEntries").length, 1);
 });
 
 test("the second of two that say the same becomes one task, and the other is still an idea", async (t) => {
   const ideas = kept(TWINS);
-  const { mine, frame, tool } = await opened(t, ideas, {
-    answers: {
-      "docs.moveEntry": ({ heading }) => {
-        const first = new RegExp(`> \\[!IDEA\\] ${heading}\\n> .*\\n`);
-        ideas.write(ideas.sheet.text.replace(first, ""));
-        return { id: "made", removed: true, title: "Twin" };
-      },
-    },
-  });
+  const { mine, frame, tool } = await opened(t, ideas);
   await tool(0, words.task).click();
   await frame.getByRole("status").waitFor();
   await eventually(async () => (await wordsOf(frame)).length === 2, "one note less");
 
   assert.equal(asked(mine, "docs.moveEntry").length, 1);
-  const shown = await wordsOf(frame);
-  assert.equal(shown.filter((one) => one === "Twin").length, 1);
-  assert.ok(shown.includes("Milk"));
+  assert.equal(ideas.sheet.text, wall(TWIN, idea(MILK, "Milk")));
+  await reads(frame, ["Milk", "Twin"]);
+});
+
+test("an idea someone else changed after it was drawn is not removed", async (t) => {
+  const ideas = kept(TWO);
+  const { mine, frame, boxes, tool, trouble } = await opened(t, ideas);
+  await boxes.nth(1).waitFor();
+  const theirs = TWO.replace("Bread", "Rye bread");
+  ideas.write(theirs);
+  await tool(1, words.drop).click();
+  await reads(frame, ["Milk", "Rye bread"]);
+  await nap();
+  assert.deepEqual(
+    asked(mine, "docs.removeEntries").map((one) => one.refused),
+    ["changed"],
+  );
+  assert.equal(ideas.sheet.text, theirs);
+  assert.equal(await trouble.count(), 0);
 });
 
 test("does not touch another idea when the words pass through what it says", async (t) => {
@@ -142,12 +153,10 @@ test("writes what is typed after a pause, and keeps it held meanwhile", async (t
   const clock = await stopped(frame);
 
   await boxes.nth(1).fill("Rye bread");
-  await eventually(() => asked(mine, "sheet.hold").length > 0, "it is held");
-  const [last] = args(mine, "sheet.hold").slice(-1) as { text: string }[];
-  assert.ok(last?.text.includes("Rye bread"));
+  await eventually(() => ideas.held().includes("Rye bread"), "it is held");
   await clock.runFor(PAUSE_MS - 1);
   await nap();
-  assert.equal(asked(mine, "docs.update").length, 0);
+  assert.equal(asked(mine, "drafts.save").length, 0);
   await clock.runFor(1);
   await eventually(() => ideas.sheet.text.includes("> Rye bread"), "it is written");
 });
@@ -171,16 +180,18 @@ test("gives a new one the cursor though its heading is the one of an older idea"
   await frame.getByRole("button", { name: words.add }).click();
   await reads(frame, ["", "Milk", "Bread"]);
   assert.equal(await focused(boxes.nth(0)), true);
-  await eventually(() => asked(mine, "sheet.hold").length > 0, "it is held");
-  const [last] = args(mine, "sheet.hold").slice(-1) as { text: string }[];
-  assert.equal(last?.text.split(`[!IDEA] ${BREAD}\n`).length, 3);
+  await boxes.nth(0).fill("Tea");
+  await eventually(() => asked(mine, "docs.addEntry").length > 0, "it is added");
+  assert.deepEqual(args(mine, "docs.addEntry"), [{ doc: SHOWN, text: "Tea", hue: "teal" }]);
 });
 
 test("says why when the sheet could not be read, and shows it once it can", async (t) => {
   let why: "locked" | "failed" | null = "locked";
   const ideas = kept(TWO);
   const { frame, trouble, changed } = await opened(t, ideas, {
-    answers: { "docs.get": () => (why ? refuses(why)() : ideas.answers["docs.get"]()) },
+    answers: {
+      "docs.listEntries": () => (why ? refuses(why)() : ideas.answers["docs.listEntries"]()),
+    },
   });
   await trouble.getByText("What Tisty says of locked").waitFor();
   why = "failed";
@@ -221,7 +232,7 @@ test("moves one with the keyboard, and not past the end", async (t) => {
   await boxes.nth(0).press(`${MOVE}+ArrowUp`);
   await nap(PAUSE_MS + 200);
   await reads(frame, ["Milk", "Bread"]);
-  assert.equal(asked(mine, "docs.update").length, 0);
+  assert.equal(asked(mine, "docs.moveEntry").length, 0);
   await boxes.nth(0).press(MOVE_DOWN);
   await reads(frame, ["Bread", "Milk"]);
   await eventually(
@@ -298,9 +309,9 @@ test("only shows them when it may not write", async (t) => {
   const { promise, resolve } = Promise.withResolvers<void>();
   const { frame, boxes, changed } = await opened(t, ideas, {
     answers: {
-      "docs.get": async () => {
+      "docs.listEntries": async () => {
         await promise;
-        return ideas.answers["docs.get"]();
+        return ideas.answers["docs.listEntries"]();
       },
     },
   });
@@ -312,35 +323,39 @@ test("only shows them when it may not write", async (t) => {
   assert.equal(await frame.getByText(words.tooLong).count(), 0);
 });
 
-/** The sheet as Tisty gives one past its measure: so many characters at a time, and no print. */
-const inParts = (ideas: ReturnType<typeof kept>, many: number) => ({
-  "docs.get": ({ after }: { after?: string }) => {
-    const from = Number(after ?? 0);
-    const { text } = ideas.sheet;
-    const cut = text.length > from + many;
-    return {
-      ...ideas.answers["docs.get"](),
-      changedAt: `turn ${ideas.sheet.turn}`,
-      print: from === 0 && !cut ? ideas.answers["docs.get"]().print : null,
-      body: { text: text.slice(from, from + many), cut },
-      next: cut ? String(from + many) : null,
-    };
-  },
-});
+/** The sheet as Tisty gives a long one: an entry at a time, each part saying what it is a part of. */
+const inParts = (ideas: ReturnType<typeof kept>, { after }: DocsListEntriesArgs) => {
+  const { items, print } = ideas.answers["docs.listEntries"]();
+  const from = Number(after ?? 0);
+  const next = from + 1 < items.length ? String(from + 1) : null;
+  return { items: items.slice(from, from + 1), next, print };
+};
 
-test("a sheet too long to come at once shows every idea, and says why it can only be read", async (t) => {
+/** The sheet with every idea too long to come whole. */
+const cutShort = (ideas: ReturnType<typeof kept>) => {
+  const { items, ...whole } = ideas.answers["docs.listEntries"]();
+  const cut = items.map((entry) => ({
+    ...entry,
+    pieces: entry.pieces.map((one) => ({ ...one, text: { ...one.text, cut: true } })),
+  }));
+  return { ...whole, items: cut };
+};
+
+test("a sheet with an idea too long to come whole shows every one, and says why it can only be read", async (t) => {
   const ideas = kept(TWO);
-  const { mine, frame, boxes, changed } = await opened(t, ideas, { answers: inParts(ideas, 30) });
+  let isLong = true;
+  const { frame, boxes, changed } = await opened(t, ideas, {
+    answers: {
+      "docs.listEntries": () =>
+        isLong ? cutShort(ideas) : ideas.answers["docs.listEntries"](),
+    },
+  });
   await reads(frame, ["Milk", "Bread"]);
   assert.equal(await boxes.count(), 0);
   assert.equal(await frame.getByRole("button", { name: words.add }).count(), 0);
   await frame.getByText(words.tooLong).waitFor();
-  assert.deepEqual(
-    args(mine, "docs.get").map((one) => (one as { after?: string }).after),
-    [undefined, "30", "60", "90"].slice(0, Math.ceil(TWO.length / 30)),
-  );
 
-  ideas.write("# Ideas\n");
+  isLong = false;
   await changed();
   await frame.getByRole("button", { name: words.add }).waitFor();
   assert.equal(await frame.getByText(words.tooLong).count(), 0);
@@ -348,13 +363,15 @@ test("a sheet too long to come at once shows every idea, and says why it can onl
 
 test("a long sheet written between two of its parts is read again from the start", async (t) => {
   const ideas = kept(TWO);
-  const parts = inParts(ideas, 40);
+  let isWritten = false;
   const { frame } = await opened(t, ideas, {
     answers: {
-      "docs.get": (asks: { after?: string }) => {
-        if (asks.after === "40" && ideas.sheet.turn === 0)
+      "docs.listEntries": (asks) => {
+        if (asks.after && !isWritten) {
+          isWritten = true;
           ideas.write(TWO.replace("Bread", "Rye bread"));
-        return parts["docs.get"](asks);
+        }
+        return inParts(ideas, asks);
       },
     },
   });
@@ -363,31 +380,32 @@ test("a long sheet written between two of its parts is read again from the start
 
 test("a long sheet that never stops changing is said not to be read", async (t) => {
   const ideas = kept(TWO);
-  const parts = inParts(ideas, 40);
   const { trouble } = await opened(t, ideas, {
     answers: {
-      "docs.get": (asks: { after?: string }) => {
+      "docs.listEntries": (asks) => {
         if (asks.after) ideas.write(ideas.sheet.text);
-        return parts["docs.get"](asks);
+        return inParts(ideas, asks);
       },
     },
   });
   await trouble.getByText(words.unread).waitFor();
 });
 
-test("what was written in a sheet that meanwhile grew too long stays on the wall, and is said", async (t) => {
+test("what was written in a sheet that meanwhile grew too long to be written here is still kept", async (t) => {
   const ideas = kept(TWO);
-  let many = 10_000;
-  const { frame, boxes, trouble, changed } = await opened(t, ideas, {
+  let isLong = false;
+  const { frame, boxes, changed } = await opened(t, ideas, {
     answers: {
-      "docs.get": (asks: { after?: string }) => inParts(ideas, many)["docs.get"](asks),
+      "docs.listEntries": () =>
+        isLong ? cutShort(ideas) : ideas.answers["docs.listEntries"](),
     },
   });
   await boxes.nth(1).fill("Rye bread");
-  many = 40;
+  isLong = true;
   ideas.write(`${TWO}\n${idea("2026-12-22 08:00 · teal", "Eggs")}`);
   await changed();
-  await trouble.getByText(`${words.unkept}. ${words.reasons["too-big"]}`).waitFor();
+  await frame.getByText(words.tooLong).waitFor();
+  await eventually(() => ideas.sheet.text.includes("> Rye bread"), "it is on the sheet");
   await reads(frame, ["Eggs", "Milk", "Rye bread"]);
 });
 
@@ -402,10 +420,10 @@ test("shows what someone else wrote when Tisty says the sheet changed", async (t
 
 test("says why it could not keep a change, and leaves it on the wall", async (t) => {
   const { mine, frame, boxes, trouble } = await opened(t, kept(TWO), {
-    answers: { "docs.update": refuses("locked") },
+    answers: { "drafts.save": refuses("locked") },
   });
   await boxes.nth(1).fill("Rye bread");
   await trouble.getByText(`${words.unkept}. ${words.reasons.locked}`).waitFor();
-  assert.equal(args(mine, "docs.update").length, 1);
+  assert.equal(args(mine, "drafts.save").length, 1);
   assert.ok((await wordsOf(frame)).includes("Rye bread"));
 });

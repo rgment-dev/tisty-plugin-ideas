@@ -1,57 +1,44 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { notesOf } from "../../src/core/board.ts";
-import { born, carried, left, wallOf } from "../../src/core/wall.ts";
-import { idea, wall } from "../ideas.ts";
+import { boardOf, placed } from "../../src/core/board.ts";
+import { carried, wallOf } from "../../src/core/wall.ts";
+import { idea, kept, wall } from "../ideas.ts";
 
 const SAME = "2026-12-20 09:30 · teal";
 const BODY = wall(idea(SAME, "One"), idea("2026-12-21 09:30 · red", "Two"), idea(SAME, "Three"));
-const texts = (body: string) => notesOf(body).map(({ text }) => text);
+const board = () => boardOf(kept(BODY).answers["docs.listEntries"]().items);
+const texts = (notes: readonly { text: string }[]) => notes.map(({ text }) => text);
 
 test("the newest hangs first, and two with one heading are told apart", () => {
-  const { hung, notes } = wallOf(BODY);
+  const { hung, notes } = wallOf(board());
+  assert.deepEqual(texts(notes), ["One", "Two", "Three"]);
   assert.deepEqual(
-    notes.map(({ text }) => text),
-    ["One", "Two", "Three"],
-  );
-  assert.deepEqual(
-    hung.map(({ note, key }) => [note.text, key.slice(-2)]),
+    hung.map(({ note, nth }) => [note.text, nth]),
     [
-      ["Three", "#1"],
-      ["Two", "#0"],
-      ["One", "#0"],
+      ["Three", 1],
+      ["Two", 0],
+      ["One", 0],
     ],
   );
+  assert.equal(new Set(hung.map(({ note }) => note.key)).size, 3);
 });
 
-test("one taken to the place of another leaves the sheet in that order", () => {
-  const { hung } = wallOf(BODY);
-  assert.deepEqual(texts(carried(hung, 0, 2)?.(BODY) ?? ""), ["Three", "One", "Two"]);
-});
+for (const [way, from, to, shown] of [
+  ["down", 0, 2, ["Two", "One", "Three"]],
+  ["down by one", 0, 1, ["Two", "Three", "One"]],
+  ["up", 2, 0, ["One", "Three", "Two"]],
+  ["up by one", 2, 1, ["Three", "One", "Two"]],
+] as const) {
+  test(`one taken ${way} to the place of another hangs there once the sheet has it`, () => {
+    const { hung, notes } = wallOf(board());
+    const taken = carried(hung, from, to);
+    assert.ok(taken);
+    const left = placed(notes, taken.note.key, taken.before?.key ?? null);
+    assert.deepEqual(texts(left.toReversed()), shown);
+  });
+}
 
 test("one taken nowhere, or past the ends, changes nothing", () => {
-  const { hung } = wallOf(BODY);
+  const { hung } = wallOf(board());
   for (const to of [1, -1, 3]) assert.equal(carried(hung, 1, to), null);
-});
-
-test("a new idea is empty, goes last on the sheet, and hangs by the key it was told", () => {
-  const { key, change } = born(BODY, notesOf(BODY));
-  const { hung } = wallOf(change(BODY) ?? "");
-  assert.equal(hung[0]?.key, key);
-  assert.equal(hung[0]?.note.text, "");
-  assert.equal(hung.length, 4);
-});
-
-test("an idea left with other words changes, and one left as it was does not", () => {
-  const [three] = wallOf(BODY).hung;
-  assert.ok(three);
-  assert.equal(left(three, "Three", false), null);
-  assert.deepEqual(texts(left(three, "Four", false)?.(BODY) ?? ""), ["One", "Two", "Four"]);
-});
-
-test("only a new one goes when it is left empty", () => {
-  const [three] = wallOf(BODY).hung;
-  assert.ok(three);
-  assert.deepEqual(texts(left(three, "", true)?.(BODY) ?? ""), ["One", "Two"]);
-  assert.deepEqual(texts(left(three, "", false)?.(BODY) ?? ""), ["One", "Two", ""]);
 });

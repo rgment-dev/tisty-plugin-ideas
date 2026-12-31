@@ -39,7 +39,6 @@ export const fr: Words = {
   dropAll: "Supprimer les {{n}}",
   unmark: "Retirer la marque",
   unmarkAll: "Retirer les {{n}} marques",
-  sure: "Supprimer ces {{n}} idées ? Elles quittent la feuille pour de bon.",
   cancel: "Annuler",
   wrong: "Erronée",
   obsolete: "Dépassée",

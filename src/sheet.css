@@ -605,8 +605,7 @@ input {
   font-size: 12.5px;
 }
 
-.found,
-.listed {
+.found {
   max-height: 288px;
   margin: 8px 0 0;
   padding: 0;
