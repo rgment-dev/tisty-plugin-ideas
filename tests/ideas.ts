@@ -11,6 +11,10 @@ export const BREAD = "2026-12-20 09:30 · teal";
 export const MILK = "2026-12-21 10:15 · coral";
 export const PAUSE_MS = 700;
 export const SENT_FOR_MS = 8_000;
+// On macOS, Home and End scroll and leave the cursor where it was.
+const [START, END] = process.platform === "darwin" ? ["ArrowUp", "ArrowDown"] : ["Home", "End"];
+export const TO_START = `ControlOrMeta+${START}`;
+export const TO_END = `ControlOrMeta+${END}`;
 
 export const idea = (heading: string, text: string) => `> [!IDEA] ${heading}\n> ${text}\n`;
 export const wall = (...ideas: readonly string[]) => `# Ideas\n\n${ideas.join("\n")}`;

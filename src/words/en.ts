@@ -6,6 +6,7 @@ export const en = {
   manyWait: "{{n}} ideas waiting to be sorted out",
   add: "New idea",
   none: "No ideas yet. Jot one from anywhere: the quick capture's Tab switches to an idea.",
+  noneYet: "No ideas yet.",
   loading: "Reading your ideas…",
   words: "The idea's words",
   drop: "Remove this idea",

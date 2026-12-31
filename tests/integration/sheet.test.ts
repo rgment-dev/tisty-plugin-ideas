@@ -49,6 +49,12 @@ test("the page says it is reading, and then that there is nothing", async (t) =>
   assert.equal(await frame.getByText(words.loading).count(), 0);
 });
 
+test("without ui.capture, an empty wall does not send anyone to the quick capture", async (t) => {
+  const { frame } = await opened(t, kept(wall()), { without: ["ui.capture"] });
+  await frame.getByText(words.noneYet, { exact: true }).waitFor();
+  assert.equal(await frame.getByText(words.none).count(), 0);
+});
+
 test("a reading that fails keeps what was read, and says so", async (t) => {
   let works = true;
   const ideas = kept(TWO);
@@ -170,7 +176,9 @@ test("docs.moveEntry unfit: the page says why in Tisty's words", async (t) => {
 });
 
 test("ui.open denied: nothing breaks", async (t) => {
-  const { mine, frame, boxes, tool } = await opened(t, kept(TWO), { without: ["ui.open"] });
+  const { mine, frame, boxes, tool } = await opened(t, kept(TWO), {
+    answers: { "ui.open": refuses("denied") },
+  });
   await tool(0, words.task).click({ force: true });
   await frame.getByRole("button", { name: words.seeTask }).click();
   await eventually(() => asked(mine, "ui.open").length > 0, "it is asked");
@@ -240,6 +248,29 @@ test("tasks.get answered: a mark names the task the idea went to, and opens it",
   await frame.locator(".mark").getByRole("button", { name: "Buy milk" }).click();
   await eventually(() => asked(mine, "ui.open").length > 0, "it is opened");
   assert.deepEqual(args(mine, "ui.open"), [{ kind: "task", id: "task" }]);
+});
+
+test("without ui.open, a mark still names where the idea went, and nothing offers to open it", async (t) => {
+  const { mine, frame, boxes, tool } = await opened(t, kept(TWO, [mark(MILK, "Milk", TASK)]), {
+    without: ["ui.open"],
+  });
+  await frame.locator(".mark").getByText("Buy milk").waitFor();
+  assert.equal(await frame.locator(".mark").getByRole("button", { name: "Buy milk" }).count(), 0);
+
+  await tool(1, words.task).click({ force: true });
+  await frame.getByRole("status").waitFor();
+  assert.equal(await frame.getByRole("status").getByRole("button").count(), 0);
+  assert.equal(await boxes.count(), 1);
+  assert.equal(asked(mine, "ui.open").length, 0);
+});
+
+test("without tasks.write, no idea offers to become a task, and it is still filed", async (t) => {
+  const { mine, frame, tool } = await opened(t, kept(TWO), { without: ["tasks.write"] });
+  await tool(0, words.file).waitFor({ state: "attached" });
+  assert.equal(await tool(0, words.task).count(), 0);
+  await tool(0, words.file).click({ force: true });
+  await frame.getByRole("button", { name: words.today }).click();
+  await eventually(() => asked(mine, "docs.moveEntry").length > 0, "it is moved");
 });
 
 test("tasks.get denied: the mark says it went to a task, and names none", async (t) => {
