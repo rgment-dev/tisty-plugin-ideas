@@ -54,6 +54,10 @@ const isStale = (why: unknown) =>
 const mayYet = (why: unknown) =>
   !(why instanceof Refused) || why.why === "busy" || why.why === "timeout";
 
+/** Its sheet takes no new idea for now: it is locked, put away or gone. */
+const isShut = (why: unknown) =>
+  why instanceof Refused && ["locked", "missing", "unfit"].includes(why.why);
+
 let counted = 0;
 const newKey = () => {
   counted += 1;
@@ -95,12 +99,22 @@ export function keeper(
   const hold = (key: string) => {
     const [mine, entry] = [typed.get(key), there(key)?.entry];
     if (!mine) return;
-    const to = entry ? { of: { doc: id, entry: entry.entry } } : { kind: "ideas", title: titled() };
+    const to = entry ? { of: { doc: id, entry: entry.entry } } : { doc: id };
     // One to come is not saved by itself, as it may be going in right then.
     const draft = drafts.get(key) ?? draftFor(to, entry ? {} : { whenClosed: "keep" });
     drafts.set(key, draft);
     // What could not be held is told as it is saved, which tries it once more.
-    draft.hold(mine.text, mine.over ?? entry?.print).catch(() => undefined);
+    draft.hold(mine.text, mine.over ?? entry?.print).catch((why: unknown) => {
+      if (!entry && isShut(why) && drafts.get(key) === draft) holdApart(key);
+    });
+  };
+  /** Holds a new idea its sheet cannot take for any sheet of ideas, so that its words are not lost. */
+  const holdApart = (key: string) => {
+    const mine = typed.get(key);
+    if (!mine) return;
+    const draft = draftFor({ kind: "ideas", title: titled() }, { whenClosed: "keep" });
+    drafts.set(key, draft);
+    draft.hold(mine.text).catch(() => undefined);
   };
   const letGo = async (key: string) => {
     const draft = drafts.get(key);
@@ -313,7 +327,8 @@ export function keeper(
       if (mayYet(why)) later(among);
       throw why;
     });
-    const isHere = ({ kind, of }: DraftFor) => kind === "ideas" || (of && "doc" in of && of.doc === id);
+    const isHere = ({ doc, kind, of }: DraftFor) =>
+      doc === id || kind === "ideas" || (of && "doc" in of && of.doc === id);
     const here = items.filter(({ draft, to }) => isHere(to) && (!among || among.has(draft)));
     const waitOf = ({ at }: DraftCard) => Date.parse(at) + LEFT_MS - Date.now();
     const recent = here.filter((one) => waitOf(one) > 0);

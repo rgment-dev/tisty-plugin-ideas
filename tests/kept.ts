@@ -163,7 +163,7 @@ export function kept(text: string, marks: readonly MarkedIdea[] = []) {
         const { of } = to;
         const entry = (of && "entry" in of && of.entry) || "";
         // What is to come goes on from nothing.
-        const there = to.kind ? { print: "" } : now(entry);
+        const there = to.doc || to.kind ? { print: "" } : now(entry);
         const name = draft && (drafts.has(draft) || landed.has(draft)) ? draft : `d-${newName()}`;
         const base = drafts.get(name)?.base ?? landed.get(name) ?? print;
         const card = {
