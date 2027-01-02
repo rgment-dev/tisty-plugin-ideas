@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { DocsListed } from "tisty-api";
+import type { DocsListed, DraftFor } from "tisty-api";
 import { lookIn, refuses } from "../../sdk/simulated.mjs";
 import { wordsIn } from "../../src/words/index.ts";
 import {
@@ -435,7 +435,7 @@ test("one of those left that Tisty refuses keeps no other from the sheet", async
   left(ideas, "Rye bread", "Bread");
   ideas.hold({
     draft: "new",
-    to: { kind: "ideas", title: "Ideas" },
+    to: { doc: SHOWN },
     text: "Eggs",
     print: "Eggs",
     at: new Date(Date.now() - AGO).toISOString(),
@@ -452,10 +452,10 @@ test("one of those left that Tisty refuses keeps no other from the sheet", async
   assert.deepEqual(ideas.held(), ["Rye bread"]);
 });
 
-test("a new idea a page left waiting is put on the sheet, and not when it got there", async (t) => {
-  const waits = (draft: string, text: string) => ({
+test("a new idea a page left waiting is put on its own sheet, and not when it got there", async (t) => {
+  const waits = (draft: string, text: string, to: DraftFor = { doc: SHOWN }) => ({
     draft,
-    to: { kind: "ideas", title: "Ideas" },
+    to,
     text,
     print: text,
     at: new Date(Date.now() - AGO).toISOString(),
@@ -467,10 +467,15 @@ test("a new idea a page left waiting is put on the sheet, and not when it got th
   const ideas = kept(TWO);
   ideas.hold(waits("one", "Eggs"));
   ideas.hold(waits("two", "Milk"));
+  ideas.hold(waits("three", "Nails", { doc: "another-sheet" }));
+  ideas.hold(waits("four", "Soap", { kind: "ideas", title: "Ideas" }));
   const { mine, frame } = await opened(t, ideas);
-  await reads(frame, ["Eggs", "Milk", "Bread"]);
-  await eventually(() => ideas.held().length === 0, "nothing is held");
-  assert.deepEqual(args(mine, "docs.addEntry"), [{ doc: SHOWN, text: "Eggs" }]);
+  await reads(frame, ["Soap", "Eggs", "Milk", "Bread"]);
+  await eventually(() => ideas.held().join() === "Nails", "only the one of another sheet is held");
+  assert.deepEqual(args(mine, "docs.addEntry"), [
+    { doc: SHOWN, text: "Eggs" },
+    { doc: SHOWN, text: "Soap" },
+  ]);
 });
 
 test("docs.removeEntries denied: the idea is seen again, and the page says why", async (t) => {

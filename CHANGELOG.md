@@ -5,6 +5,8 @@ each thing they would notice.
 
 ## 0.2.0
 
+- With more than one sheet of ideas, a new idea that was not kept yet comes back on the
+  sheet where you wrote it.
 - Deleting all the ideas an assistant marked asks nothing: they go at once, and you can
   undo it.
 - You can take from it turning ideas into tasks, naming the task one went to, filing in

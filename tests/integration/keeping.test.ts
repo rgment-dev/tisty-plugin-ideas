@@ -344,14 +344,40 @@ test("a new idea Tisty could not take yet is held to be asked for, and goes in o
   await boxes.nth(0).fill("Eggs");
   await trouble.waitFor();
   await eventually(() => ideas.held().includes("Eggs"), "Tisty holds it");
-  const holds = args(mine, "drafts.hold") as { to: { kind?: string }; whenClosed?: string }[];
-  assert.ok(holds.every(({ to, whenClosed }) => to.kind === "ideas" && whenClosed === "keep"));
+  const holds = args(mine, "drafts.hold") as { to: { doc?: string }; whenClosed?: string }[];
+  assert.ok(holds.every(({ to, whenClosed }) => to.doc === SHOWN && whenClosed === "keep"));
 
   isBusy = false;
   await boxes.nth(0).press("Control+s");
   await trouble.waitFor({ state: "detached" });
   await eventually(() => ideas.held().length === 0, "nothing is held");
   assert.equal(ideas.sheet.text.split("> Eggs\n").length, 2);
+});
+
+test("a new idea written as its sheet is locked is held all the same, and goes in once it may", async (t) => {
+  const ideas = kept(TWO);
+  let isLocked = true;
+  const { frame, boxes, trouble } = await opened(t, ideas, {
+    answers: {
+      "docs.addEntry": (asks) => (isLocked ? refuses("locked")() : ideas.answers["docs.addEntry"](asks)),
+      "drafts.hold": (asks) =>
+        isLocked && asks.to.doc ? refuses("locked")() : ideas.answers["drafts.hold"](asks),
+    },
+  });
+  await boxes.nth(1).waitFor();
+  await frame.getByRole("button", { name: words.add }).click();
+  await boxes.nth(2).waitFor();
+  await boxes.nth(0).fill("Eggs");
+  await trouble.waitFor();
+  await eventually(() => ideas.held().join() === "Eggs", "Tisty holds it");
+  await boxes.nth(0).fill("Eggs and ham");
+  await eventually(() => ideas.held().join() === "Eggs and ham", "and what is typed next");
+
+  isLocked = false;
+  await boxes.nth(0).press("Control+s");
+  await trouble.waitFor({ state: "detached" });
+  await eventually(() => ideas.held().length === 0, "nothing is held");
+  assert.equal(ideas.sheet.text.split("> Eggs and ham\n").length, 2);
 });
 
 test("an idea Tisty refuses keeps no other from being written", async (t) => {
